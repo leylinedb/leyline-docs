@@ -1,0 +1,17 @@
+# CreateGraphInput
+
+
+Type: <code>structure</code>.
+
+## Members
+
+| Member | Wire location | Type | Required | Default | Constraints | Description |
+|---|---|---|---|---|---|---|
+| <code>organizationId</code> | <code>organizationId</code> | [OrganizationId](../shapes/OrganizationId.md) | Yes | — | length: <code>{&quot;max&quot;:28,&quot;min&quot;:28}</code>; pattern: <code>&quot;^o_[0-9a-hjkmnp-tv-z]{26}$&quot;</code> | <p>The organization that owns the requested resources.</p>  |
+| <code>name</code> | <code>name</code> | [GraphName](../shapes/GraphName.md) | Yes | — | length: <code>{&quot;max&quot;:64,&quot;min&quot;:1}</code>; pattern: <code>&quot;^[^\\s\\x00-\\x1F\\x7F-\\x9F]([^\\x00-\\x1F\\x7F-\\x9F]*[^\\s\\x00-\\x1F\\x7F-\\x9F])?$&quot;</code> | <p>What to call the graph. Unique within the organization.</p>  |
+| <code>description</code> | <code>description</code> | [GraphDescription](../shapes/GraphDescription.md) | No | — | length: <code>{&quot;max&quot;:2000,&quot;min&quot;:1}</code>; pattern: <code>&quot;^[^\\x00-\\x08\\x0B\\x0C\\x0E-\\x1F\\x7F-\\x9F]*$&quot;</code> | <p>A longer description of what this graph holds.</p>  |
+| <code>groupId</code> | <code>groupId</code> | [GraphGroupId](../shapes/GraphGroupId.md) | No | — | length: <code>{&quot;max&quot;:29,&quot;min&quot;:29}</code>; pattern: <code>&quot;^gg_[0-9a-hjkmnp-tv-z]{26}$&quot;</code> | <p>Create as a member of this organization-owned group.</p>  |
+| <code>clientToken</code> | <code>clientToken</code> | [ClientToken](../shapes/ClientToken.md) | No | — | length: <code>{&quot;max&quot;:128,&quot;min&quot;:8}</code>; pattern: <code>&quot;^[A-Za-z0-9._-]+$&quot;</code> | <p>Generated clients supply this. Reuse the token and identical input to replay a lost response; a different creation attempt on an existing name is a conflict.</p>  |
+| <code>homeRegion</code> | <code>homeRegion</code> | [GraphHomeRegion](../shapes/GraphHomeRegion.md) | No | — | — | <p>Where the graph's data lives, chosen once. Defaults to the organization's <code>homeRegion</code>.</p>  |
+| <code>sample</code> | <code>sample</code> | [SampleDataset](../shapes/SampleDataset.md) | No | — | — | <p>Load a sample dataset into the new graph. The sample is stored and billed like other graph data.</p> <p>If loading fails, no graph is created and no graph quota is consumed. Retry with the same <code>clientToken</code> and inputs.</p>  |
+| <code>historyPolicy</code> | <code>historyPolicy</code> | [HistoryPolicy](../shapes/HistoryPolicy.md) | No | — | — | <p>Request retained history for the new graph. An enabled policy starts at revision 1. Omitting this field, or selecting <code>disabled</code>, leaves the graph policy disabled; a group policy can still require retention.</p> <p>Retry a failed creation with the same <code>clientToken</code> and inputs, within the retry window this operation describes, to complete the original request. A later retry may be refused because the failed creation still holds the name. Retries preserve any later policy changes. Policy application normally completes before creation responds, retaining history from the graph's first commit. If application is pending or fails, graph creation still completes. Use <a href="../operations/API_GetGraphHistoryPolicy.md">GetGraphHistoryPolicy</a> to check its status and applied retention; replaying creation does not restart a failed policy request.</p>  |

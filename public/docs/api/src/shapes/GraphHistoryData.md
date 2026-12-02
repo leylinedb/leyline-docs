@@ -1,0 +1,23 @@
+# GraphHistoryData
+
+<p>One retained history, with the window it can currently be read and
+restored from.</p>
+
+Type: <code>structure</code>.
+
+## Members
+
+| Member | Wire location | Type | Required | Default | Constraints | Description |
+|---|---|---|---|---|---|---|
+| <code>id</code> | <code>id</code> | [GraphHistoryId](../shapes/GraphHistoryId.md) | Yes | — | length: <code>{&quot;max&quot;:28,&quot;min&quot;:28}</code>; pattern: <code>&quot;^h_[0-9a-hjkmnp-tv-z]{26}$&quot;</code> | <p>The service-assigned history identifier.</p>  |
+| <code>organizationId</code> | <code>organizationId</code> | [OrganizationId](../shapes/OrganizationId.md) | Yes | — | length: <code>{&quot;max&quot;:28,&quot;min&quot;:28}</code>; pattern: <code>&quot;^o_[0-9a-hjkmnp-tv-z]{26}$&quot;</code> | <p>The organization that owns the requested resources.</p>  |
+| <code>sourceGraphId</code> | <code>sourceGraphId</code> | [GraphId](../shapes/GraphId.md) | Yes | — | length: <code>{&quot;max&quot;:36,&quot;min&quot;:28}</code>; pattern: <code>&quot;^g_[0-9a-hjkmnp-tv-z]{26}(_([a-z]{3}-)?[a-z]{3})?$&quot;</code> | <p>The graph whose committed states this history retains.</p>  |
+| <code>sourceGraphName</code> | <code>sourceGraphName</code> | [GraphName](../shapes/GraphName.md) | No | — | length: <code>{&quot;max&quot;:64,&quot;min&quot;:1}</code>; pattern: <code>&quot;^[^\\s\\x00-\\x1F\\x7F-\\x9F]([^\\x00-\\x1F\\x7F-\\x9F]*[^\\s\\x00-\\x1F\\x7F-\\x9F])?$&quot;</code> | <p>The source graph's current name, or the name it had when it was deleted. A later graph may reuse that name; <code>sourceGraphId</code> never changes. Absent only when the source graph's record is gone.</p>  |
+| <code>homeRegion</code> | <code>homeRegion</code> | [GraphHomeRegion](../shapes/GraphHomeRegion.md) | Yes | — | — | <p>The region containing the retained history.</p>  |
+| <code>createdAt</code> | <code>createdAt</code> | [DateTime](../shapes/DateTime.md) | Yes | — | — | <p>When this history was created.</p>  |
+| <code>status</code> | <code>status</code> | [GraphHistoryStatus](../shapes/GraphHistoryStatus.md) | Yes | — | — | <p>Whether the source graph still exists and, if it does not, whether anything is still retained.</p>  |
+| <code>retentionSeconds</code> | <code>retentionSeconds</code> | [HistoryRetentionSeconds](../shapes/HistoryRetentionSeconds.md) | No | — | range: <code>{&quot;max&quot;:3024000,&quot;min&quot;:3600}</code> | <p>The retention in effect: the longer of the source graph's and its group's policies while the graph exists, and the retention the history was retired under afterwards. Absent while nothing is retained.</p>  |
+| <code>earliestReadableAt</code> | <code>earliestReadableAt</code> | [DateTime](../shapes/DateTime.md) | No | — | — | <p>The oldest commit instant a read or restore can select right now. Moves forward as retention lapses. Absent when nothing is readable. An earlier instant can also be selectable when the state it names is still retained.</p>  |
+| <code>latestReadableAt</code> | <code>latestReadableAt</code> | [DateTime](../shapes/DateTime.md) | No | — | — | <p>The newest instant offered for a read or restore that is already settled: no commit can still land at or before it. It is never recent enough to still be settling, so just after a change it can move forward on its own. Reading it settles nothing: on an idle graph it goes no further than the last settlement on record, which is the graph's latest change, a later instant a restore selected, or background maintenance settling captured or queried history. Absent when nothing is settled and readable. A query can name a later instant: until it is settled the query is refused with 409 <code>historyCommitPending</code>, so repeat the same request. The window between the two bounds can contain gaps where capture was disabled; ListGraphHistoryIntervals lists each readable range. After capture ends, a later instant can also be selectable while the state current when capture ended is still retained.</p>  |
+| <code>retiredAt</code> | <code>retiredAt</code> | [DateTime](../shapes/DateTime.md) | No | — | — | <p>When the source graph was deleted. Absent while the history is <code>active</code>.</p>  |
+| <code>expiresAt</code> | <code>expiresAt</code> | [DateTime](../shapes/DateTime.md) | No | — | — | <p>When the last retained interval lapses. For retention active at deletion, this is <code>retiredAt</code> plus <code>retentionSeconds</code>; intervals closed earlier keep their own expiration. DeleteGraphHistory can end retention earlier. Absent while <code>active</code>, for a history that retained nothing, and once an expired history's storage is reclaimed, unless DeleteGraphHistory set it.</p>  |

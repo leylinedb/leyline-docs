@@ -1,0 +1,32 @@
+{
+  "format": "crucible.changes/1",
+  "service": "com.leylinedb#Leyline",
+  "versions": {
+    "carrier": {
+      "kind": "header",
+      "name": "Leyline-Version"
+    },
+    "current": "2026-09-04",
+    "releases": [
+      {
+        "changes": [],
+        "current": true,
+        "documentation": {
+          "html": "",
+          "markdown": "",
+          "text": ""
+        },
+        "from": null,
+        "name": "2026-09-04",
+        "retired": [],
+        "sunset": null,
+        "sunsetDocumentation": {
+          "html": "",
+          "markdown": "",
+          "text": ""
+        }
+      }
+    ],
+    "unversioned": "required"
+  }
+}

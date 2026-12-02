@@ -1,0 +1,735 @@
+# Leyline
+
+> Leyline is a serverless graph database\.
+
+Every page below is Markdown. Requests are JSON over HTTP; each operation's page gives its method and URI, its headers, its request and response with an example, its errors and its pagination. Send `Authorization: Bearer <token>` unless an operation's page says it takes no credential. Send `Leyline-Version: 2026-09-04` on every request you make. `describe.json` holds the whole reference as data (`crucible.describe/1`).
+
+## Overview
+
+- [Service overview](src/index.md): protocol, authentication, service errors, and the operations of each resource
+- [Roles](src/roles.md): every role a binding names, the scopes it binds at, and what it grants
+
+## Operations
+
+- [BatchGetGraph](src/operations/API_BatchGetGraph.md): `POST /v1/organizations/{organizationId}/graphs/batch`. Name several graphs in one request\.
+- [CancelExport](src/operations/API_CancelExport.md): `POST /v1/organizations/{organizationId}/graphs/{graphId}/exports/{exportId}/cancel`. Cancel an unfinished export permanently\. Granted by `graphAdmin` at `allGraphs` or `graph`.
+- [CancelImport](src/operations/API_CancelImport.md): `POST /v1/organizations/{organizationId}/graphs/{graphId}/imports/{importId}/cancel`. Cancel an unfinished import permanently\. Granted by `graphAdmin` or `graphWriter` at `allGraphs` or `graph`.
+- [CancelQueryJob](src/operations/API_CancelQueryJob.md): `POST /v1/organizations/{organizationId}/graphs/{graphId}/query-jobs/{jobId}/cancel`. Cancel an unfinished query job permanently\. A permission internal to the service: granted by `graphAdmin`, `graphWriter` or `graphReader` at `allGraphs` or `graph`. A permission internal to the service, checked by the service: granted by `graphAdmin` or `graphWriter` at `allGraphs` or `graph`.
+- [CompleteImportFileUpload](src/operations/API_CompleteImportFileUpload.md): `POST /v1/organizations/{organizationId}/graphs/{graphId}/imports/{importId}/files/{fileName}/upload/complete`. Finish the upload of one declared import file\. Granted by `graphAdmin` or `graphWriter` at `allGraphs` or `graph`.
+- [CreateExport](src/operations/API_CreateExport.md): `POST /v1/organizations/{organizationId}/graphs/{graphId}/exports`. Reserve an export\: name the S3 prefix in your own bucket the graph\'s contents will be written to\. Granted by `graphAdmin` at `allGraphs` or `graph`.
+- [CreateGraph](src/operations/API_CreateGraph.md): `POST /v1/organizations/{organizationId}/graphs`. Create a graph\. A permission internal to the service: granted by `graphAdmin` at `allGraphs`; `graphCreator` at `organization`. A permission internal to the service, when a condition on the input holds: granted by `owner` or `graphGroupAdmin` at `organization`.
+- [CreateGraphBackup](src/operations/API_CreateGraphBackup.md): `POST /v1/organizations/{organizationId}/graph-backups`. Create a backup of one committed graph state\. Granted by `owner` or `backupAdmin` at `organization`.
+- [CreateGraphBackupSchedule](src/operations/API_CreateGraphBackupSchedule.md): `POST /v1/organizations/{organizationId}/graph-backup-schedules`. Create a backup schedule for one graph\. A permission internal to the service: granted by `owner` or `backupAdmin` at `organization`. A permission internal to the service: granted by `owner` or `backupAdmin` at `organization`.
+- [CreateGraphGroup](src/operations/API_CreateGraphGroup.md): `POST /v1/organizations/{organizationId}/graph-groups`. Create a group for organizing graphs and applying a shared minimum history\-retention policy\. Granted by `owner` or `graphGroupAdmin` at `organization`.
+- [CreateGraphRestoreJob](src/operations/API_CreateGraphRestoreJob.md): `POST /v1/organizations/{organizationId}/graph-restore-jobs`. Restore an available backup\, or a retained history state\, into a new graph in the same organization\. A permission internal to the service: granted by `graphAdmin` at `allGraphs`. A permission internal to the service, when a condition on the input holds: granted by `owner` at `organization`; `historyAdmin` at `allHistories` or `history`. A permission internal to the service, when a condition on the input holds: granted by `owner` or `backupAdmin` at `organization`.
+- [CreateImport](src/operations/API_CreateImport.md): `POST /v1/organizations/{organizationId}/graphs/{graphId}/imports`. Reserve an import\. Granted by `graphAdmin` or `graphWriter` at `allGraphs` or `graph`.
+- [CreateIndex](src/operations/API_CreateIndex.md): `PUT /v1/organizations/{organizationId}/graphs/{graphId}/indexes/{indexId}`. Create an index under a name you choose\. Granted by `graphAdmin` at `allGraphs` or `graph`.
+- [CreateInvitation](src/operations/API_CreateInvitation.md): `POST /v1/organizations/{organizationId}/invitations`. Invite a person to join an organization using their verified email address\. A permission internal to the service: granted by `owner` or `accessAdmin` at `organization`. A permission internal to the service: granted by `owner` or `accessAdmin` at `organization`.
+- [CreateOrganization](src/operations/API_CreateOrganization.md): `POST /v1/organizations`. Create an organization for the signed\-in user\.
+- [CreateQueryJob](src/operations/API_CreateQueryJob.md): `POST /v1/organizations/{organizationId}/graphs/{graphId}/query-jobs`. Run a read\-only Cypher query or graph algorithm as a background job\. A permission internal to the service: granted by `graphAdmin`, `graphWriter` or `graphReader` at `allGraphs` or `graph`. A permission internal to the service, checked by the service: granted by `graphAdmin` or `graphWriter` at `allGraphs` or `graph`.
+- [CreateServiceAccount](src/operations/API_CreateServiceAccount.md): `POST /v1/organizations/{organizationId}/service-accounts`. Create a named workload identity in this organization\. Granted by `owner` or `accessAdmin` at `organization`.
+- [CreateServiceAccountApiKey](src/operations/API_CreateServiceAccountApiKey.md): `POST /v1/organizations/{organizationId}/service-accounts/{serviceAccountId}/api-keys`. Create a credential for an enabled service account\. Granted by `owner` or `accessAdmin` at `organization`.
+- [DeleteGraph](src/operations/API_DeleteGraph.md): `DELETE /v1/organizations/{organizationId}/graphs/{graphId}`. Delete a graph and everything in it\. Granted by `graphAdmin` at `allGraphs` or `graph`.
+- [DeleteGraphBackup](src/operations/API_DeleteGraphBackup.md): `DELETE /v1/organizations/{organizationId}/graph-backups/{backupId}`. Delete a backup\. Granted by `owner` or `backupAdmin` at `organization`.
+- [DeleteGraphBackupSchedule](src/operations/API_DeleteGraphBackupSchedule.md): `DELETE /v1/organizations/{organizationId}/graph-backup-schedules/{scheduleId}`. Delete a backup schedule\. Granted by `owner` or `backupAdmin` at `organization`.
+- [DeleteGraphGroup](src/operations/API_DeleteGraphGroup.md): `DELETE /v1/organizations/{organizationId}/graph-groups/{groupId}`. Delete a graph group using its current revision\. Granted by `owner` or `graphGroupAdmin` at `organization`.
+- [DeleteGraphHistory](src/operations/API_DeleteGraphHistory.md): `DELETE /v1/organizations/{organizationId}/graph-histories/{historyId}`. Expire a retired history early\. Granted by `owner` at `organization`; `historyAdmin` at `allHistories` or `history`.
+- [DeleteIndex](src/operations/API_DeleteIndex.md): `DELETE /v1/organizations/{organizationId}/graphs/{graphId}/indexes/{indexId}`. Stop maintaining an index\. Granted by `graphAdmin` at `allGraphs` or `graph`.
+- [DeleteInvitation](src/operations/API_DeleteInvitation.md): `DELETE /v1/organizations/{organizationId}/invitations/{invitationId}`. Revoke a pending invitation\. Granted by `owner` or `accessAdmin` at `organization`.
+- [DeleteMember](src/operations/API_DeleteMember.md): `DELETE /v1/organizations/{organizationId}/members/{userId}`. Remove someone from an organization\. Granted by `owner` or `accessAdmin` at `organization`.
+- [DeleteOrganization](src/operations/API_DeleteOrganization.md): `DELETE /v1/organizations/{organizationId}`. Delete an empty organization\. Granted by `owner` at `organization`.
+- [DeletePrincipalPolicy](src/operations/API_DeletePrincipalPolicy.md): `DELETE /v1/organizations/{organizationId}/principal-policy`. Delete the organization\'s credential admission rules\. Granted by `owner` at `organization`.
+- [DeleteRoleBinding](src/operations/API_DeleteRoleBinding.md): `DELETE /v1/organizations/{organizationId}/role-bindings/{principalType}/{principalId}/{scopeType}/{scopeId}`. Remove one principal\'s roles in one scope\. Granted by `owner` or `accessAdmin` at `organization`.
+- [DeleteServiceAccount](src/operations/API_DeleteServiceAccount.md): `DELETE /v1/organizations/{organizationId}/service-accounts/{serviceAccountId}`. Delete a disabled account with no undeleted keys and no live bindings\. Granted by `owner` or `accessAdmin` at `organization`.
+- [DeleteServiceAccountApiKey](src/operations/API_DeleteServiceAccountApiKey.md): `DELETE /v1/organizations/{organizationId}/service-accounts/{serviceAccountId}/api-keys/{apiKeyId}`. Permanently revoke this account credential\. Granted by `owner` or `accessAdmin` at `organization`.
+- [DeleteServiceAccountApiKeyExpiration](src/operations/API_DeleteServiceAccountApiKeyExpiration.md): `DELETE /v1/organizations/{organizationId}/service-accounts/{serviceAccountId}/api-keys/{apiKeyId}/expiration`. Remove a future expiry from an active account credential\. Granted by `owner` or `accessAdmin` at `organization`.
+- [DeleteSpendCap](src/operations/API_DeleteSpendCap.md): `DELETE /v1/organizations/{organizationId}/spend-cap`. Remove this organization\'s spend cap\. Granted by `owner` at `organization`.
+- [EstimateQuery](src/operations/API_EstimateQuery.md): `POST /v1/organizations/{organizationId}/graphs/{graphId}/query/estimate`. Estimate the read work for one statement without executing it\. Granted by `graphAdmin`, `graphWriter` or `graphReader` at `allGraphs` or `graph`.
+- [ExecuteQuery](src/operations/API_ExecuteQuery.md): `POST /v1/organizations/{organizationId}/graphs/{graphId}/query`. Run a Cypher read or write against one graph\. A permission internal to the service: granted by `graphAdmin`, `graphWriter` or `graphReader` at `allGraphs` or `graph`. A permission internal to the service, checked by the service: granted by `graphAdmin` or `graphWriter` at `allGraphs` or `graph`.
+- [GetAuditConfiguration](src/operations/API_GetAuditConfiguration.md): `GET /v1/organizations/{organizationId}/audit/configuration`. Read the organization\'s audit\-recording configuration\. Granted by `owner`, `auditViewer` or `auditAdmin` at `organization`.
+- [GetAuditSearch](src/operations/API_GetAuditSearch.md): `GET /v1/organizations/{organizationId}/audit/searches/{auditSearchId}`. Read audit\-search state\, its effective range and\, once successful\, one page of events with the exact total and the requested timeline\. Granted by `owner`, `auditViewer` or `auditAdmin` at `organization`.
+- [GetBalance](src/operations/API_GetBalance.md): `GET /v1/organizations/{organizationId}/balance`. Retrieve this organization\'s prepaid balance\, its credit limit\, and what it may still spend\. Granted by `owner` or `usageViewer` at `organization`.
+- [GetExport](src/operations/API_GetExport.md): `GET /v1/organizations/{organizationId}/graphs/{graphId}/exports/{exportId}`. Retrieve an export\'s status\, progress\, result\, and failure details\. Granted by `graphAdmin` at `allGraphs` or `graph`.
+- [GetExportConnector](src/operations/API_GetExportConnector.md): `GET /v1/organizations/{organizationId}/export-connector`. Get the IAM principal and policies needed for an S3 export destination\.
+- [GetGraph](src/operations/API_GetGraph.md): `GET /v1/organizations/{organizationId}/graphs/{graphId}`. Retrieve one graph\. Granted by `graphAdmin`, `graphWriter` or `graphReader` at `allGraphs` or `graph`.
+- [GetGraphBackup](src/operations/API_GetGraphBackup.md): `GET /v1/organizations/{organizationId}/graph-backups/{backupId}`. Retrieve a backup\'s status\, expiration\, and regional copies\. Granted by `owner`, `backupViewer` or `backupAdmin` at `organization`.
+- [GetGraphBackupSchedule](src/operations/API_GetGraphBackupSchedule.md): `GET /v1/organizations/{organizationId}/graph-backup-schedules/{scheduleId}`. Retrieve a graph\'s backup schedule\, including its status\, frequency\, retention\, and extra destination regions\. Granted by `owner`, `backupViewer` or `backupAdmin` at `organization`.
+- [GetGraphGroup](src/operations/API_GetGraphGroup.md): `GET /v1/organizations/{organizationId}/graph-groups/{groupId}`. Retrieve a graph group\'s name\, description\, and revision\. Granted by `owner` or `graphGroupAdmin` at `organization`.
+- [GetGraphHistory](src/operations/API_GetGraphHistory.md): `GET /v1/organizations/{organizationId}/graph-histories/{historyId}`. Get one retained graph history\, including the window a read or restore can select from right now\. Granted by `owner` at `organization`; `historyReader` or `historyAdmin` at `allHistories` or `history`; `graphAdmin` at `allGraphs` or `graph`, as the service decides (the history of a graph this binding covers, while the graph is live).
+- [GetGraphHistoryPolicy](src/operations/API_GetGraphHistoryPolicy.md): `GET /v1/organizations/{organizationId}/graphs/{graphId}/history-policy`. Read the graph\'s history retention policy and whether its home region enforces it yet\. Granted by `graphAdmin`, `graphWriter` or `graphReader` at `allGraphs` or `graph`.
+- [GetGraphMetrics](src/operations/API_GetGraphMetrics.md): `GET /v1/organizations/{organizationId}/graphs/{graphId}/metrics`. Get a graph\'s traffic over time\: requests\, units\, errors\, throttling and latency\, one entry per period\. Granted by `graphAdmin`, `graphWriter` or `graphReader` at `allGraphs` or `graph`.
+- [GetGraphRestoreJob](src/operations/API_GetGraphRestoreJob.md): `GET /v1/organizations/{organizationId}/graph-restore-jobs/{jobId}`. One restore job\: its source\, the state it resolved to\, progress\, and the graph it created once succeeded\.
+- [GetImport](src/operations/API_GetImport.md): `GET /v1/organizations/{organizationId}/graphs/{graphId}/imports/{importId}`. Retrieve an import\'s status\, progress\, counts\, and failure details\. Granted by `graphAdmin`, `graphWriter` or `graphReader` at `allGraphs` or `graph`.
+- [GetImportConnector](src/operations/API_GetImportConnector.md): `GET /v1/organizations/{organizationId}/import-connector`. Get the IAM principal and policies needed for an S3 import source\.
+- [GetIndex](src/operations/API_GetIndex.md): `GET /v1/organizations/{organizationId}/graphs/{graphId}/indexes/{indexId}`. Retrieve one index\, and whether it is usable yet\. Granted by `graphAdmin`, `graphWriter` or `graphReader` at `allGraphs` or `graph`.
+- [GetMember](src/operations/API_GetMember.md): `GET /v1/organizations/{organizationId}/members/{userId}`. Retrieve a user\'s membership\, profile\, and status in an organization\. Granted by `owner` or `accessAdmin` at `organization`.
+- [GetOrganization](src/operations/API_GetOrganization.md): `GET /v1/organizations/{organizationId}`. Retrieve one organization\. Granted by `owner` or `accessAdmin` at `organization`.
+- [GetOrganizationMetrics](src/operations/API_GetOrganizationMetrics.md): `GET /v1/organizations/{organizationId}/metrics`. Get the traffic of every graph in an organization together\, over time\, wherever each graph is homed\. Granted by `owner` or `usageViewer` at `organization`.
+- [GetPrincipalPolicy](src/operations/API_GetPrincipalPolicy.md): `GET /v1/organizations/{organizationId}/principal-policy`. Get the organization\'s credential admission rules\. Granted by `owner` or `accessAdmin` at `organization`.
+- [GetQueryJob](src/operations/API_GetQueryJob.md): `GET /v1/organizations/{organizationId}/graphs/{graphId}/query-jobs/{jobId}`. Retrieve a query job\'s status\, result metadata\, and failure reason\. Granted by `graphAdmin`, `graphWriter` or `graphReader` at `allGraphs` or `graph`.
+- [GetServiceAccount](src/operations/API_GetServiceAccount.md): `GET /v1/organizations/{organizationId}/service-accounts/{serviceAccountId}`. Retrieve a service account in this organization\. Granted by `owner` or `accessAdmin` at `organization`.
+- [GetServiceAccountApiKey](src/operations/API_GetServiceAccountApiKey.md): `GET /v1/organizations/{organizationId}/service-accounts/{serviceAccountId}/api-keys/{apiKeyId}`. Read this account credential without its secret\. Granted by `owner` or `accessAdmin` at `organization`.
+- [GetSpendCap](src/operations/API_GetSpendCap.md): `GET /v1/organizations/{organizationId}/spend-cap`. Retrieve this organization\'s monthly spend cap\, and whether this month\'s spend has reached it\. Granted by `owner` or `usageViewer` at `organization`.
+- [GetUsage](src/operations/API_GetUsage.md): `GET /v1/organizations/{organizationId}/usage`. Retrieve one month of usage and cost for an organization\. Granted by `owner` or `usageViewer` at `organization`.
+- [GetWrite](src/operations/API_GetWrite.md): `GET /v1/organizations/{organizationId}/graphs/{graphId}/writes/{writeId}`. Look up the committed outcome of an accepted write\. Granted by `graphAdmin` or `graphWriter` at `allGraphs` or `graph`.
+- [ListBusiestGraphs](src/operations/API_ListBusiestGraphs.md): `GET /v1/organizations/{organizationId}/metrics/graphs`. List the graphs of an organization that carried the most traffic over a window\, busiest first\, wherever each graph is homed\. Granted by `owner` or `usageViewer` at `organization`.
+- [ListExports](src/operations/API_ListExports.md): `GET /v1/organizations/{organizationId}/graphs/{graphId}/exports`. List a graph\'s exports\, with each one\'s status and timestamps\. Granted by `graphAdmin` at `allGraphs` or `graph`.
+- [ListGraphBackupSchedules](src/operations/API_ListGraphBackupSchedules.md): `GET /v1/organizations/{organizationId}/graph-backup-schedules`. List backup schedules\, newest first\. Granted by `owner`, `backupViewer` or `backupAdmin` at `organization`.
+- [ListGraphBackups](src/operations/API_ListGraphBackups.md): `GET /v1/organizations/{organizationId}/graph-backups`. List an organization\'s backups\, newest first\. Granted by `owner`, `backupViewer` or `backupAdmin` at `organization`.
+- [ListGraphGroups](src/operations/API_ListGraphGroups.md): `GET /v1/organizations/{organizationId}/graph-groups`. List an organization\'s graph groups\. Granted by `owner` or `graphGroupAdmin` at `organization`.
+- [ListGraphHistories](src/operations/API_ListGraphHistories.md): `GET /v1/organizations/{organizationId}/graph-histories`. List organization\-owned graph histories\, including retired sources\.
+- [ListGraphHistoryIntervals](src/operations/API_ListGraphHistoryIntervals.md): `GET /v1/organizations/{organizationId}/graph-histories/{historyId}/intervals`. List separate continuous capture intervals\, oldest first\. Granted by `owner` at `organization`; `historyReader` or `historyAdmin` at `allHistories` or `history`; `graphAdmin` at `allGraphs` or `graph`, as the service decides (the history of a graph this binding covers, while the graph is live).
+- [ListGraphRestoreJobs](src/operations/API_ListGraphRestoreJobs.md): `GET /v1/organizations/{organizationId}/graph-restore-jobs`. List restore jobs in the organization\.
+- [ListGraphs](src/operations/API_ListGraphs.md): `GET /v1/organizations/{organizationId}/graphs`. List the graphs your credentials can read\, across all home regions\.
+- [ListIndexes](src/operations/API_ListIndexes.md): `GET /v1/organizations/{organizationId}/graphs/{graphId}/indexes`. List the indexes a caller declared on a graph\, and whether each is usable yet\. Granted by `graphAdmin`, `graphWriter` or `graphReader` at `allGraphs` or `graph`.
+- [ListInvitations](src/operations/API_ListInvitations.md): `GET /v1/organizations/{organizationId}/invitations`. List invitations for an organization in a stable service\-defined order\. Granted by `owner` or `accessAdmin` at `organization`.
+- [ListMembers](src/operations/API_ListMembers.md): `GET /v1/organizations/{organizationId}/members`. List an organization\'s members\, including active\, suspended\, and removed members\. Granted by `owner` or `accessAdmin` at `organization`.
+- [ListOrganizations](src/operations/API_ListOrganizations.md): `GET /v1/organizations`. List the organizations you belong to\.
+- [ListQueryJobResults](src/operations/API_ListQueryJobResults.md): `GET /v1/organizations/{organizationId}/graphs/{graphId}/query-jobs/{jobId}/results`. Read a completed query job\'s result rows\. Granted by `graphAdmin`, `graphWriter` or `graphReader` at `allGraphs` or `graph`.
+- [ListQueryJobs](src/operations/API_ListQueryJobs.md): `GET /v1/organizations/{organizationId}/graphs/{graphId}/query-jobs`. List a graph\'s query jobs\. Granted by `graphAdmin`, `graphWriter` or `graphReader` at `allGraphs` or `graph`.
+- [ListQuotas](src/operations/API_ListQuotas.md): `GET /v1/organizations/{organizationId}/quotas`. List the quotas that apply to an organization\, with the value in effect for each\. Granted by `owner` or `accessAdmin` at `organization`.
+- [ListRates](src/operations/API_ListRates.md): `GET /v1/organizations/{organizationId}/rates`. List the organization\'s prices\: for each meter\, the schedule in force today and every later one already written\, ordered by meter and then by the day it takes effect\. Granted by `owner` or `usageViewer` at `organization`.
+- [ListRegions](src/operations/API_ListRegions.md): `GET /v1/regions`. List the regions Leyline serves from\, with what each one does\.
+- [ListRoleBindings](src/operations/API_ListRoleBindings.md): `GET /v1/organizations/{organizationId}/role-bindings`. List role bindings across an organization\. Granted by `owner` or `accessAdmin` at `organization`.
+- [ListRoles](src/operations/API_ListRoles.md): `GET /v1/organizations/{organizationId}/roles`. List the roles a binding may carry\, with what each one permits\.
+- [ListServiceAccountApiKeys](src/operations/API_ListServiceAccountApiKeys.md): `GET /v1/organizations/{organizationId}/service-accounts/{serviceAccountId}/api-keys`. List undeleted credentials belonging to this account\, without secrets\. Granted by `owner` or `accessAdmin` at `organization`.
+- [ListServiceAccounts](src/operations/API_ListServiceAccounts.md): `GET /v1/organizations/{organizationId}/service-accounts`. List this organization\'s service accounts in identifier order\. Granted by `owner` or `accessAdmin` at `organization`.
+- [ListUsageDays](src/operations/API_ListUsageDays.md): `GET /v1/organizations/{organizationId}/usage/days`. List one month of this organization\'s usage a UTC day at a time\, each meter\'s day marked settled or provisional\. Granted by `owner` or `usageViewer` at `organization`.
+- [ListUsageLineItems](src/operations/API_ListUsageLineItems.md): `GET /v1/organizations/{organizationId}/usage/line-items`. List the individual charges behind a month\'s usage\, one per graph per day\. Granted by `owner` or `usageViewer` at `organization`.
+- [PutAuditConfiguration](src/operations/API_PutAuditConfiguration.md): `PUT /v1/organizations/{organizationId}/audit/configuration`. Set optional audit recording for this organization\. Granted by `owner` or `auditAdmin` at `organization`.
+- [PutGraphGroupMembership](src/operations/API_PutGraphGroupMembership.md): `PUT /v1/organizations/{organizationId}/graphs/{graphId}/group`. Set or remove a graph\'s group membership\. A permission internal to the service: granted by `owner` or `graphGroupAdmin` at `organization`. A permission internal to the service: granted by `graphAdmin` at `allGraphs` or `graph`.
+- [PutGraphHistoryPolicy](src/operations/API_PutGraphHistoryPolicy.md): `PUT /v1/organizations/{organizationId}/graphs/{graphId}/history-policy`. Replace the graph\'s history retention policy\. Granted by `graphAdmin` at `allGraphs` or `graph`.
+- [PutMember](src/operations/API_PutMember.md): `PUT /v1/organizations/{organizationId}/members/{userId}`. Change someone\'s membership of an organization\: suspend it\, restore it\, or mark it removed\. Granted by `owner` or `accessAdmin` at `organization`.
+- [PutPrincipalPolicy](src/operations/API_PutPrincipalPolicy.md): `PUT /v1/organizations/{organizationId}/principal-policy`. Put the organization\'s credential admission rules\. Granted by `owner` at `organization`.
+- [PutRoleBinding](src/operations/API_PutRoleBinding.md): `PUT /v1/organizations/{organizationId}/role-bindings/{principalType}/{principalId}/{scopeType}/{scopeId}`. Replace one principal\'s roles in one scope\. Granted by `owner` or `accessAdmin` at `organization`.
+- [PutServiceAccountApiKeyExpiration](src/operations/API_PutServiceAccountApiKeyExpiration.md): `PUT /v1/organizations/{organizationId}/service-accounts/{serviceAccountId}/api-keys/{apiKeyId}/expiration`. Set or replace an active account credential’s expiry\. Granted by `owner` or `accessAdmin` at `organization`.
+- [PutSpendCap](src/operations/API_PutSpendCap.md): `PUT /v1/organizations/{organizationId}/spend-cap`. Set the most this organization may spend in one calendar month \(UTC\)\. Granted by `owner` at `organization`.
+- [RevertGraph](src/operations/API_RevertGraph.md): `POST /v1/organizations/{organizationId}/graphs/{graphId}/revert`. Restore an earlier retained state into the existing graph\. Granted by `graphAdmin` or `graphWriter` at `allGraphs` or `graph`.
+- [StartAuditSearch](src/operations/API_StartAuditSearch.md): `POST /v1/organizations/{organizationId}/audit/searches`. Search an organization\'s recorded audit events\. Granted by `owner`, `auditViewer` or `auditAdmin` at `organization`.
+- [StartExport](src/operations/API_StartExport.md): `POST /v1/organizations/{organizationId}/graphs/{graphId}/exports/{exportId}/start`. Start writing a reserved export\. Granted by `graphAdmin` at `allGraphs` or `graph`.
+- [StartImport](src/operations/API_StartImport.md): `POST /v1/organizations/{organizationId}/graphs/{graphId}/imports/{importId}/start`. Seal the uploads and start building the graph\. Granted by `graphAdmin` or `graphWriter` at `allGraphs` or `graph`.
+- [StartImportFileUpload](src/operations/API_StartImportFileUpload.md): `POST /v1/organizations/{organizationId}/graphs/{graphId}/imports/{importId}/files/{fileName}/upload/start`. Get upload URLs for one declared import file\. Granted by `graphAdmin` or `graphWriter` at `allGraphs` or `graph`.
+- [TestImportSource](src/operations/API_TestImportSource.md): `POST /v1/organizations/{organizationId}/import-sources/test`. Check that Leyline can read an S3 source before you reserve an import against it\.
+- [UpdateGraph](src/operations/API_UpdateGraph.md): `PATCH /v1/organizations/{organizationId}/graphs/{graphId}`. Change a graph\'s name or description\. Granted by `graphAdmin` at `allGraphs` or `graph`.
+- [UpdateGraphBackup](src/operations/API_UpdateGraphBackup.md): `PATCH /v1/organizations/{organizationId}/graph-backups/{backupId}`. Change a backup\'s expiration\. Granted by `owner` or `backupAdmin` at `organization`.
+- [UpdateGraphBackupSchedule](src/operations/API_UpdateGraphBackupSchedule.md): `PATCH /v1/organizations/{organizationId}/graph-backup-schedules/{scheduleId}`. Update a backup schedule using its current revision\. Granted by `owner` or `backupAdmin` at `organization`.
+- [UpdateGraphGroup](src/operations/API_UpdateGraphGroup.md): `PATCH /v1/organizations/{organizationId}/graph-groups/{groupId}`. Change a graph group\'s name or description\. Granted by `owner` or `graphGroupAdmin` at `organization`.
+- [UpdateOrganization](src/operations/API_UpdateOrganization.md): `PATCH /v1/organizations/{organizationId}`. Rename an organization\. Granted by `owner` at `organization`.
+- [UpdateServiceAccount](src/operations/API_UpdateServiceAccount.md): `PATCH /v1/organizations/{organizationId}/service-accounts/{serviceAccountId}`. Change a service account\'s name\, description or enabled status\. Granted by `owner` or `accessAdmin` at `organization`.
+
+## Data types
+
+- [AccessDeniedException](src/shapes/AccessDeniedException.md): error, HTTP 403. The request has no usable credentials\, or the credentials do not permit this operation\.
+- [ActiveImportSummaryList](src/shapes/ActiveImportSummaryList.md): list. Up to three active imports shown in a graph summary\.
+- [Actor](src/shapes/Actor.md): structure. A user or API key recorded at the time of an action\.
+- [AdditionalBackupRegions](src/shapes/AdditionalBackupRegions.md): list. Extra backup destinations\.
+- [ApiKeyCredentialPolicy](src/shapes/ApiKeyCredentialPolicy.md): structure. API\-key admission rules\; existing keys retain their expiry until edited\.
+- [ApiKeyCredentialPolicyInput](src/shapes/ApiKeyCredentialPolicyInput.md): structure. Required rule supplied by a policy replacement\.
+- [ApiKeyHint](src/shapes/ApiKeyHint.md): string. The last few characters of the secret\, so you can tell which key you are holding without revealing it\.
+- [ApiKeyId](src/shapes/ApiKeyId.md): string. The service\-assigned identifier of an API key\.
+- [ApiKeyMaxLifetimeSeconds](src/shapes/ApiKeyMaxLifetimeSeconds.md): long. The longest an API key may live\, in seconds\: from one hour \(a key\'s expiry must be at least a minute away\) to ten years\.
+- [ApiKeyName](src/shapes/ApiKeyName.md): string. What this key is for\, in your own words\.
+- [ApiKeySecret](src/shapes/ApiKeySecret.md): string. The secret half of an API key\.
+- [AuditAction](src/shapes/AuditAction.md): string. The name of an audited operation\, as it appears in this API — for example CreateGraph\.
+- [AuditActionList](src/shapes/AuditActionList.md): list. Operation names to include in an audit search\.
+- [AuditActor](src/shapes/AuditActor.md): structure. Whoever made an audited call\, as recorded at the moment they made it\.
+- [AuditActorId](src/shapes/AuditActorId.md): string. Who made an audited call\: a UserId\, an ApiKeyId\, or the fixed name of a Leyline process \(github\-secret\-scanning\)\.
+- [AuditActorKind](src/shapes/AuditActorKind.md): string. What kind of caller made an audited call\, as recorded\.
+- [AuditActorType](src/shapes/AuditActorType.md): enum. What kind of caller made an audited call\.
+- [AuditBucketSizeSeconds](src/shapes/AuditBucketSizeSeconds.md): integer. A requested timeline width\.
+- [AuditConfigurationData](src/shapes/AuditConfigurationData.md): structure. An organization\'s audit settings\.
+- [AuditCredentialKind](src/shapes/AuditCredentialKind.md): string. The credential kind at the time of the event\.
+- [AuditEventCategory](src/shapes/AuditEventCategory.md): enum. The operation\'s recording category\.
+- [AuditEventData](src/shapes/AuditEventData.md): structure. One recorded call\.
+- [AuditEventId](src/shapes/AuditEventId.md): string. Identifies one audit event\.
+- [AuditEventList](src/shapes/AuditEventList.md): list. One page of events\: at most MaxResults\.
+- [AuditOutcome](src/shapes/AuditOutcome.md): enum. Whether an audited call succeeded\, and if not\, how it failed\.
+- [AuditOutcomeList](src/shapes/AuditOutcomeList.md): list. Outcomes to include in an audit search\.
+- [AuditPermission](src/shapes/AuditPermission.md): string. The action checked for an audited call\, as recorded\.
+- [AuditRequest](src/shapes/AuditRequest.md): document. Selected request fields recorded with an audit event\.
+- [AuditResource](src/shapes/AuditResource.md): structure. What an audited call was about\.
+- [AuditResourceId](src/shapes/AuditResourceId.md): string. An identifier used to filter audit events\: an organization\, graph\, group\, history\, API key\, or user identifier\, or \*\.
+- [AuditResourceType](src/shapes/AuditResourceType.md): string. What kind of thing an audited call was about\.
+- [AuditSearchData](src/shapes/AuditSearchData.md): structure. An audit search\'s status\, selected range\, and expiration\.
+- [AuditSearchExclusion](src/shapes/AuditSearchExclusion.md): structure. One typed match to remove from an audit search\.
+- [AuditSearchExclusionList](src/shapes/AuditSearchExclusionList.md): list. Up to 20 exclusion predicates\.
+- [AuditSearchFailureReason](src/shapes/AuditSearchFailureReason.md): enum. Why an audit search failed\.
+- [AuditSearchId](src/shapes/AuditSearchId.md): string. s\_ and a ULID\, assigned when the search is started\.
+- [AuditSearchStatus](src/shapes/AuditSearchStatus.md): enum. The current state of an audit search\.
+- [AuditText](src/shapes/AuditText.md): string. A case\-insensitive text fragment matched against a recorded snapshot\: at most as long as the longest label recorded \(RecordedLabel\)\.
+- [AuditTimelineBucket](src/shapes/AuditTimelineBucket.md): structure. The number of matching audit events in one time interval\.
+- [AuditTimelineBucketList](src/shapes/AuditTimelineBucketList.md): list. Timeline counts for the search\, in chronological order\.
+- [AuthorizationAction](src/shapes/AuthorizationAction.md): enum. An action reported by audit events and capability discovery\.
+- [AuthorizationActionList](src/shapes/AuthorizationActionList.md): list. No more than there are actions\.
+- [AwsErrorCode](src/shapes/AwsErrorCode.md): string. An AWS error code\, such as AccessDenied\.
+- [AwsRegion](src/shapes/AwsRegion.md): string. A commercial AWS region code\, from us\-east\-1 to ap\-southeast\-1\.
+- [BackupRestoreSource](src/shapes/BackupRestoreSource.md): structure. An available backup to restore\.
+- [BackupRetentionSeconds](src/shapes/BackupRetentionSeconds.md): integer. How long each scheduled backup is retained\, in seconds from when the backup starts\.
+- [BackupScheduleName](src/shapes/BackupScheduleName.md): string. A name for a backup schedule\.
+- [BackupScheduleRetentionInputSeconds](src/shapes/BackupScheduleRetentionInputSeconds.md): integer. Scheduled backup retention starts when the backup starts and must be at least one hour\.
+- [BalanceData](src/shapes/BalanceData.md): structure. The organization\'s prepaid balance\, credit limit and reservations\.
+- [BalanceMicroUsd](src/shapes/BalanceMicroUsd.md): long. An amount of money in millionths of a US dollar that may be negative\: a balance past what it held\.
+- [BatchGetGraphFailure](src/shapes/BatchGetGraphFailure.md): structure. One graph the request named but the response does not return\.
+- [BatchGetGraphFailureCode](src/shapes/BatchGetGraphFailureCode.md): enum. Why one requested graph was not returned\.
+- [BatchGetGraphFailures](src/shapes/BatchGetGraphFailures.md): list. At most one per requested graph\.
+- [BatchGetGraphInput](src/shapes/BatchGetGraphInput.md): structure.
+- [BatchGetGraphOutput](src/shapes/BatchGetGraphOutput.md): structure.
+- [BatchGraphIds](src/shapes/BatchGraphIds.md): list. Between 1 and 50 distinct graph identifiers to retrieve\.
+- [BusiestGraph](src/shapes/BusiestGraph.md): structure. One graph\'s traffic over the window of a busiest\-graphs request\.
+- [BusiestGraphList](src/shapes/BusiestGraphList.md): list. Busiest graphs\, busiest first\: at most 25\.
+- [BusiestGraphMaxResults](src/shapes/BusiestGraphMaxResults.md): integer. The most graphs to return\: 1 to 25\.
+- [BusiestGraphSortKey](src/shapes/BusiestGraphSortKey.md): enum. What to rank graphs by\.
+- [ByteCount](src/shapes/ByteCount.md): long. A size in bytes\.
+- [CancelExportInput](src/shapes/CancelExportInput.md): structure.
+- [CancelExportOutput](src/shapes/CancelExportOutput.md): structure.
+- [CancelImportInput](src/shapes/CancelImportInput.md): structure.
+- [CancelImportOutput](src/shapes/CancelImportOutput.md): structure.
+- [CancelQueryJobInput](src/shapes/CancelQueryJobInput.md): structure.
+- [CancelQueryJobOutput](src/shapes/CancelQueryJobOutput.md): structure.
+- [Carried](src/shapes/Carried.md): boolean. True when a restore copied this from its source graph\.
+- [ClientToken](src/shapes/ClientToken.md): string. A token identifying one logical change\.
+- [ColdOpen](src/shapes/ColdOpen.md): boolean. Whether a graph had to be opened from storage\.
+- [ColumnList](src/shapes/ColumnList.md): list. Result column names in the order used by each row\.
+- [CompleteImportFileUploadInput](src/shapes/CompleteImportFileUploadInput.md): structure.
+- [CompleteImportFileUploadOutput](src/shapes/CompleteImportFileUploadOutput.md): structure.
+- [ConflictException](src/shapes/ConflictException.md): error, HTTP 409. The request conflicts with the current resource state\.
+- [ConflictExceptionReason](src/shapes/ConflictExceptionReason.md): enum. A machine\-readable conflict reason\.
+- [Count](src/shapes/Count.md): long. How many of something there are — nodes\, relationships\, rows\, runs\, requests\, refusals\.
+- [CountAccuracy](src/shapes/CountAccuracy.md): enum. How much to trust a count\.
+- [CreateExportInput](src/shapes/CreateExportInput.md): structure.
+- [CreateExportOutput](src/shapes/CreateExportOutput.md): structure.
+- [CreateGraphBackupInput](src/shapes/CreateGraphBackupInput.md): structure.
+- [CreateGraphBackupOutput](src/shapes/CreateGraphBackupOutput.md): structure.
+- [CreateGraphBackupScheduleInput](src/shapes/CreateGraphBackupScheduleInput.md): structure.
+- [CreateGraphBackupScheduleOutput](src/shapes/CreateGraphBackupScheduleOutput.md): structure.
+- [CreateGraphGroupInput](src/shapes/CreateGraphGroupInput.md): structure.
+- [CreateGraphGroupOutput](src/shapes/CreateGraphGroupOutput.md): structure.
+- [CreateGraphInput](src/shapes/CreateGraphInput.md): structure.
+- [CreateGraphOutput](src/shapes/CreateGraphOutput.md): structure.
+- [CreateGraphRestoreJobInput](src/shapes/CreateGraphRestoreJobInput.md): structure.
+- [CreateGraphRestoreJobOutput](src/shapes/CreateGraphRestoreJobOutput.md): structure.
+- [CreateImportInput](src/shapes/CreateImportInput.md): structure.
+- [CreateImportOutput](src/shapes/CreateImportOutput.md): structure.
+- [CreateIndexInput](src/shapes/CreateIndexInput.md): structure.
+- [CreateIndexOutput](src/shapes/CreateIndexOutput.md): structure.
+- [CreateInvitationInput](src/shapes/CreateInvitationInput.md): structure.
+- [CreateInvitationOutput](src/shapes/CreateInvitationOutput.md): structure.
+- [CreateOrganizationInput](src/shapes/CreateOrganizationInput.md): structure.
+- [CreateOrganizationOutput](src/shapes/CreateOrganizationOutput.md): structure.
+- [CreateQueryJobInput](src/shapes/CreateQueryJobInput.md): structure.
+- [CreateQueryJobOutput](src/shapes/CreateQueryJobOutput.md): structure.
+- [CreateServiceAccountApiKeyInput](src/shapes/CreateServiceAccountApiKeyInput.md): structure.
+- [CreateServiceAccountApiKeyOutput](src/shapes/CreateServiceAccountApiKeyOutput.md): structure.
+- [CreateServiceAccountInput](src/shapes/CreateServiceAccountInput.md): structure.
+- [CreateServiceAccountOutput](src/shapes/CreateServiceAccountOutput.md): structure.
+- [CsvCharacter](src/shapes/CsvCharacter.md): string. One CSV control character\: tab or printable ASCII\, the bytes the importer can honour\.
+- [CsvOptions](src/shapes/CsvOptions.md): structure. CSV field and quote characters\.
+- [CustomerS3ExportDestination](src/shapes/CustomerS3ExportDestination.md): structure. An S3 prefix in your own bucket that an export writes to\.
+- [Date](src/shapes/Date.md): string. A calendar date\, as YYYY\-MM\-DD\.
+- [DateTime](src/shapes/DateTime.md): timestamp. A point in time\, as an RFC 3339 timestamp in UTC — for example 2026\-08\-09T14\:32\:05Z\.
+- [DeleteGraphBackupInput](src/shapes/DeleteGraphBackupInput.md): structure.
+- [DeleteGraphBackupScheduleInput](src/shapes/DeleteGraphBackupScheduleInput.md): structure.
+- [DeleteGraphGroupInput](src/shapes/DeleteGraphGroupInput.md): structure.
+- [DeleteGraphGroupOutput](src/shapes/DeleteGraphGroupOutput.md): structure.
+- [DeleteGraphHistoryInput](src/shapes/DeleteGraphHistoryInput.md): structure.
+- [DeleteGraphInput](src/shapes/DeleteGraphInput.md): structure.
+- [DeleteIndexInput](src/shapes/DeleteIndexInput.md): structure.
+- [DeleteIndexOutput](src/shapes/DeleteIndexOutput.md): structure.
+- [DeleteInvitationInput](src/shapes/DeleteInvitationInput.md): structure.
+- [DeleteMemberInput](src/shapes/DeleteMemberInput.md): structure.
+- [DeleteOrganizationInput](src/shapes/DeleteOrganizationInput.md): structure.
+- [DeletePrincipalPolicyInput](src/shapes/DeletePrincipalPolicyInput.md): structure.
+- [DeleteRoleBindingInput](src/shapes/DeleteRoleBindingInput.md): structure.
+- [DeleteServiceAccountApiKeyExpirationInput](src/shapes/DeleteServiceAccountApiKeyExpirationInput.md): structure.
+- [DeleteServiceAccountApiKeyInput](src/shapes/DeleteServiceAccountApiKeyInput.md): structure.
+- [DeleteServiceAccountInput](src/shapes/DeleteServiceAccountInput.md): structure.
+- [DeleteSpendCapInput](src/shapes/DeleteSpendCapInput.md): structure.
+- [DisplayName](src/shapes/DisplayName.md): string. A person\'s name\, as they are shown to other members\.
+- [EmailAddress](src/shapes/EmailAddress.md): string. An email address\.
+- [EmailStatus](src/shapes/EmailStatus.md): enum. Whether an email address has been confirmed by the person who owns it\.
+- [Enabled](src/shapes/Enabled.md): boolean. Turns one optional behaviour on or off\.
+- [ErrorCode](src/shapes/ErrorCode.md): string. Which modelled error a call returned — for example ValidationException\.
+- [ErrorMessage](src/shapes/ErrorMessage.md): string. A human\-readable error description\, up to 2\,048 characters\.
+- [EstimateQueryInput](src/shapes/EstimateQueryInput.md): structure.
+- [EstimateQueryOutput](src/shapes/EstimateQueryOutput.md): structure.
+- [ExecuteQueryInput](src/shapes/ExecuteQueryInput.md): structure.
+- [ExecuteQueryOutput](src/shapes/ExecuteQueryOutput.md): structure.
+- [ExportCounts](src/shapes/ExportCounts.md): structure. What an export has written so far\.
+- [ExportDestination](src/shapes/ExportDestination.md): union. Where an export writes its files\.
+- [ExportFailureReason](src/shapes/ExportFailureReason.md): enum. Why an export failed\.
+- [ExportFormat](src/shapes/ExportFormat.md): enum. The file format of an export\'s files\.
+- [ExportId](src/shapes/ExportId.md): string. The service\-assigned identifier of an export job\.
+- [ExportJobData](src/shapes/ExportJobData.md): structure. One export job\.
+- [ExportResult](src/shapes/ExportResult.md): structure. What a finished export wrote\.
+- [ExportStatus](src/shapes/ExportStatus.md): enum. Where an export has got to\.
+- [ExportStatuses](src/shapes/ExportStatuses.md): list. Export statuses to include in a listing\.
+- [ExportSummary](src/shapes/ExportSummary.md): structure. An export\'s status and timestamps\, without its destination\.
+- [ExportSummaryList](src/shapes/ExportSummaryList.md): list. Up to 100 exports\, newest first\.
+- [FilterFlag](src/shapes/FilterFlag.md): boolean. When true\, narrows a listing to the items this filter names\.
+- [GetAuditConfigurationInput](src/shapes/GetAuditConfigurationInput.md): structure.
+- [GetAuditConfigurationOutput](src/shapes/GetAuditConfigurationOutput.md): structure.
+- [GetAuditSearchInput](src/shapes/GetAuditSearchInput.md): structure.
+- [GetAuditSearchOutput](src/shapes/GetAuditSearchOutput.md): structure.
+- [GetBalanceInput](src/shapes/GetBalanceInput.md): structure.
+- [GetBalanceOutput](src/shapes/GetBalanceOutput.md): structure.
+- [GetExportConnectorInput](src/shapes/GetExportConnectorInput.md): structure.
+- [GetExportConnectorOutput](src/shapes/GetExportConnectorOutput.md): structure.
+- [GetExportInput](src/shapes/GetExportInput.md): structure.
+- [GetExportOutput](src/shapes/GetExportOutput.md): structure.
+- [GetGraphBackupInput](src/shapes/GetGraphBackupInput.md): structure.
+- [GetGraphBackupOutput](src/shapes/GetGraphBackupOutput.md): structure.
+- [GetGraphBackupScheduleInput](src/shapes/GetGraphBackupScheduleInput.md): structure.
+- [GetGraphBackupScheduleOutput](src/shapes/GetGraphBackupScheduleOutput.md): structure.
+- [GetGraphGroupInput](src/shapes/GetGraphGroupInput.md): structure.
+- [GetGraphGroupOutput](src/shapes/GetGraphGroupOutput.md): structure.
+- [GetGraphHistoryInput](src/shapes/GetGraphHistoryInput.md): structure.
+- [GetGraphHistoryOutput](src/shapes/GetGraphHistoryOutput.md): structure.
+- [GetGraphHistoryPolicyInput](src/shapes/GetGraphHistoryPolicyInput.md): structure.
+- [GetGraphHistoryPolicyOutput](src/shapes/GetGraphHistoryPolicyOutput.md): structure.
+- [GetGraphInput](src/shapes/GetGraphInput.md): structure.
+- [GetGraphMetricsInput](src/shapes/GetGraphMetricsInput.md): structure.
+- [GetGraphMetricsOutput](src/shapes/GetGraphMetricsOutput.md): structure.
+- [GetGraphOutput](src/shapes/GetGraphOutput.md): structure.
+- [GetGraphRestoreJobInput](src/shapes/GetGraphRestoreJobInput.md): structure.
+- [GetGraphRestoreJobOutput](src/shapes/GetGraphRestoreJobOutput.md): structure.
+- [GetImportConnectorInput](src/shapes/GetImportConnectorInput.md): structure.
+- [GetImportConnectorOutput](src/shapes/GetImportConnectorOutput.md): structure.
+- [GetImportInput](src/shapes/GetImportInput.md): structure.
+- [GetImportOutput](src/shapes/GetImportOutput.md): structure.
+- [GetIndexInput](src/shapes/GetIndexInput.md): structure.
+- [GetIndexOutput](src/shapes/GetIndexOutput.md): structure.
+- [GetMemberInput](src/shapes/GetMemberInput.md): structure.
+- [GetMemberOutput](src/shapes/GetMemberOutput.md): structure.
+- [GetOrganizationInput](src/shapes/GetOrganizationInput.md): structure.
+- [GetOrganizationMetricsInput](src/shapes/GetOrganizationMetricsInput.md): structure.
+- [GetOrganizationMetricsOutput](src/shapes/GetOrganizationMetricsOutput.md): structure.
+- [GetOrganizationOutput](src/shapes/GetOrganizationOutput.md): structure.
+- [GetPrincipalPolicyInput](src/shapes/GetPrincipalPolicyInput.md): structure.
+- [GetPrincipalPolicyOutput](src/shapes/GetPrincipalPolicyOutput.md): structure.
+- [GetQueryJobInput](src/shapes/GetQueryJobInput.md): structure.
+- [GetQueryJobOutput](src/shapes/GetQueryJobOutput.md): structure.
+- [GetServiceAccountApiKeyInput](src/shapes/GetServiceAccountApiKeyInput.md): structure.
+- [GetServiceAccountApiKeyOutput](src/shapes/GetServiceAccountApiKeyOutput.md): structure.
+- [GetServiceAccountInput](src/shapes/GetServiceAccountInput.md): structure.
+- [GetServiceAccountOutput](src/shapes/GetServiceAccountOutput.md): structure.
+- [GetSpendCapInput](src/shapes/GetSpendCapInput.md): structure.
+- [GetSpendCapOutput](src/shapes/GetSpendCapOutput.md): structure.
+- [GetUsageInput](src/shapes/GetUsageInput.md): structure.
+- [GetUsageOutput](src/shapes/GetUsageOutput.md): structure.
+- [GetWriteInput](src/shapes/GetWriteInput.md): structure.
+- [GetWriteOutput](src/shapes/GetWriteOutput.md): structure.
+- [GraphBackupData](src/shapes/GraphBackupData.md): structure. A backup\'s configuration\, captured state\, progress\, and failure details\.
+- [GraphBackupDisableReason](src/shapes/GraphBackupDisableReason.md): enum. Why a backup schedule was automatically disabled\.
+- [GraphBackupExpirationChange](src/shapes/GraphBackupExpirationChange.md): union. Choose a new expiration timestamp or never to remove automatic expiry\.
+- [GraphBackupFrequency](src/shapes/GraphBackupFrequency.md): enum. How often the schedule creates a backup\.
+- [GraphBackupId](src/shapes/GraphBackupId.md): string. The service\-assigned identifier of a backup\.
+- [GraphBackupOrigin](src/shapes/GraphBackupOrigin.md): enum. Whether a backup was requested directly or created by a schedule\.
+- [GraphBackupPhase](src/shapes/GraphBackupPhase.md): enum. The stage a backup is currently processing\.
+- [GraphBackupProgress](src/shapes/GraphBackupProgress.md): structure. The current backup stage and byte progress\, when available\.
+- [GraphBackupRegionalCopies](src/shapes/GraphBackupRegionalCopies.md): list. One entry per destination region\, like AdditionalBackupRegions\.
+- [GraphBackupRegionalCopy](src/shapes/GraphBackupRegionalCopy.md): structure. The status of a backup copy in one additional region\.
+- [GraphBackupRegionalCopyStatus](src/shapes/GraphBackupRegionalCopyStatus.md): enum. Whether an additional regional backup copy is usable\.
+- [GraphBackupScheduleActivation](src/shapes/GraphBackupScheduleActivation.md): enum. The activation states a caller can set on a backup schedule\.
+- [GraphBackupScheduleData](src/shapes/GraphBackupScheduleData.md): structure. A backup schedule\'s configuration\, recent attempts\, and latest failure\.
+- [GraphBackupScheduleId](src/shapes/GraphBackupScheduleId.md): string. The service\-assigned identifier of a backup schedule\.
+- [GraphBackupScheduleOrigin](src/shapes/GraphBackupScheduleOrigin.md): structure. The schedule and configuration that created an automatic backup\.
+- [GraphBackupScheduleStatus](src/shapes/GraphBackupScheduleStatus.md): enum. Whether a backup schedule is enabled\, disabled\, or deleted\.
+- [GraphBackupScheduleStatuses](src/shapes/GraphBackupScheduleStatuses.md): list. Schedule statuses to include in a listing\.
+- [GraphBackupScheduleSummary](src/shapes/GraphBackupScheduleSummary.md): structure. A backup schedule\'s configuration and recent backup activity\.
+- [GraphBackupScheduleSummaryList](src/shapes/GraphBackupScheduleSummaryList.md): list. One page of results\: at most MaxResults\.
+- [GraphBackupStatus](src/shapes/GraphBackupStatus.md): enum. Whether a backup is being created\, is usable\, or is unavailable\.
+- [GraphBackupStatuses](src/shapes/GraphBackupStatuses.md): list. Backup statuses to include in a listing\.
+- [GraphBackupSummary](src/shapes/GraphBackupSummary.md): structure. A backup\'s configuration and captured state\, without progress details\.
+- [GraphBackupSummaryList](src/shapes/GraphBackupSummaryList.md): list. One page of results\: at most MaxResults\.
+- [GraphData](src/shapes/GraphData.md): structure. One graph\.
+- [GraphDescription](src/shapes/GraphDescription.md): string. A nonempty description of what this graph holds\.
+- [GraphGeneration](src/shapes/GraphGeneration.md): long. A version of one graph\'s committed contents\.
+- [GraphGroupData](src/shapes/GraphGroupData.md): structure. Group metadata\.
+- [GraphGroupId](src/shapes/GraphGroupId.md): string. An opaque\, service\-assigned group identifier\.
+- [GraphGroupList](src/shapes/GraphGroupList.md): list. One page of results\: at most MaxResults\.
+- [GraphHistoryData](src/shapes/GraphHistoryData.md): structure. One retained history\, with the window it can currently be read and restored from\.
+- [GraphHistoryId](src/shapes/GraphHistoryId.md): string. The service\-assigned identifier of retained graph history\.
+- [GraphHistoryPolicyData](src/shapes/GraphHistoryPolicyData.md): structure. A graph retention configuration and its application at the graph home\.
+- [GraphHistoryStatus](src/shapes/GraphHistoryStatus.md): enum. Whether retained history belongs to a live or deleted source graph\.
+- [GraphHistoryStatuses](src/shapes/GraphHistoryStatuses.md): list. History statuses to include in a listing\.
+- [GraphHistorySummary](src/shapes/GraphHistorySummary.md): structure. One retained history\, including the readable window at its home region\.
+- [GraphHistorySummaryList](src/shapes/GraphHistorySummaryList.md): list. One page of results\: at most MaxResults\.
+- [GraphHomeRegion](src/shapes/GraphHomeRegion.md): enum. The region a graph\'s data lives in\, chosen at creation and fixed\.
+- [GraphId](src/shapes/GraphId.md): string. The service\-assigned identifier of a graph\.
+- [GraphImportSummary](src/shapes/GraphImportSummary.md): structure. A summary of recent import activity\.
+- [GraphList](src/shapes/GraphList.md): list. One page of results\: at most MaxResults\.
+- [GraphName](src/shapes/GraphName.md): string. A graph\'s display name\, unique within its organization without regard to case\.
+- [GraphReadView](src/shapes/GraphReadView.md): union. Select the committed graph state to read\.
+- [GraphRestoreJobData](src/shapes/GraphRestoreJobData.md): structure. A restore job\'s source\, target\, progress\, result\, and failure details\.
+- [GraphRestoreJobId](src/shapes/GraphRestoreJobId.md): string. The service\-assigned identifier of a restore job\.
+- [GraphRestoreJobStatus](src/shapes/GraphRestoreJobStatus.md): enum. The state of a restore job\. succeeded and failed are terminal\.
+- [GraphRestoreJobStatuses](src/shapes/GraphRestoreJobStatuses.md): list. Restore job statuses to include in a listing\.
+- [GraphRestoreJobSummary](src/shapes/GraphRestoreJobSummary.md): structure. A restore job\'s source\, target\, status\, result\, and failure details\.
+- [GraphRestoreJobSummaryList](src/shapes/GraphRestoreJobSummaryList.md): list. One page of results\: at most MaxResults\.
+- [GraphRestorePhase](src/shapes/GraphRestorePhase.md): enum. The current stage of a restore\.
+- [GraphRestoreProgress](src/shapes/GraphRestoreProgress.md): structure. The restore stage and byte progress\, when available\.
+- [GraphRestoreResult](src/shapes/GraphRestoreResult.md): structure. The new graph created by a successful restore and the configuration copied from its source\.
+- [GraphRestoreSource](src/shapes/GraphRestoreSource.md): union. Select exactly one source\: an available backup or a retained history state\.
+- [GraphSchemaPreview](src/shapes/GraphSchemaPreview.md): structure. An observed sample of graph labels\, edges\, and properties\.
+- [GraphSearchCoverage](src/shapes/GraphSearchCoverage.md): enum. How much graph data the searchable label observation examined\.
+- [GraphSearchLabel](src/shapes/GraphSearchLabel.md): string. A node label observed for graph search\.
+- [GraphSearchLabels](src/shapes/GraphSearchLabels.md): list. Up to 32 observed node labels available to graph search\.
+- [GraphSearchMetadata](src/shapes/GraphSearchMetadata.md): structure. The metadata and observed labels available to graph search\.
+- [GraphSearchStatus](src/shapes/GraphSearchStatus.md): enum. Whether metadata for graph search is available\.
+- [GraphStatus](src/shapes/GraphStatus.md): enum. Whether the graph a record names still exists\.
+- [GraphSummary](src/shapes/GraphSummary.md): structure. Enough of a graph to name it and route to it\.
+- [GraphSummaryList](src/shapes/GraphSummaryList.md): list. At most one per requested graph \(BatchGraphIds\)\.
+- [HistoricalReadView](src/shapes/HistoricalReadView.md): union. A retained committed state\, selected without falling forward to newer data\.
+- [HistoryIntervalData](src/shapes/HistoryIntervalData.md): structure. A continuous period of history capture and the part still readable\.
+- [HistoryIntervalId](src/shapes/HistoryIntervalId.md): string. The identifier of a capture interval\, unique within one history\.
+- [HistoryIntervalList](src/shapes/HistoryIntervalList.md): list. One page of results\: at most MaxResults\.
+- [HistoryPolicy](src/shapes/HistoryPolicy.md): union. Whether\, and for how long\, a graph\'s commits are retained\.
+- [HistoryPolicyApplicationStatus](src/shapes/HistoryPolicyApplicationStatus.md): enum. Whether the graph\'s home region enforces the effective policy request\. applied and failed end one attempt\; a new effective request starts pending\.
+- [HistoryPolicyFailureReason](src/shapes/HistoryPolicyFailureReason.md): enum. Why application failed\.
+- [HistoryRestoreSource](src/shapes/HistoryRestoreSource.md): structure. A retained history and the committed state to restore from it\.
+- [HistoryRetention](src/shapes/HistoryRetention.md): structure. How long to retain superseded graph states\.
+- [HistoryRetentionSeconds](src/shapes/HistoryRetentionSeconds.md): integer. History retention in seconds\, from one hour to 35 days\.
+- [HttpStatusCode](src/shapes/HttpStatusCode.md): integer. An HTTP status code\.
+- [IamPolicyJson](src/shapes/IamPolicyJson.md): string. An IAM policy document encoded as a JSON string\.
+- [IamRoleArn](src/shapes/IamRoleArn.md): string. An IAM role ARN\: an optional path of at most 512 characters and a role name of at most 64\.
+- [ImportAttention](src/shapes/ImportAttention.md): enum. Whether an import needs attention\. awaitingStart means the import is waiting for StartImport\; it does not describe a client\'s local transfer progress\.
+- [ImportCounts](src/shapes/ImportCounts.md): structure. What an import has counted so far\.
+- [ImportDiscovery](src/shapes/ImportDiscovery.md): structure. What StartImport found under an S3 source\'s prefix\.
+- [ImportFailureReason](src/shapes/ImportFailureReason.md): enum. Why an import failed\.
+- [ImportFileList](src/shapes/ImportFileList.md): list. Up to 500 declared upload files\.
+- [ImportFileName](src/shapes/ImportFileName.md): string. The name of one file within an import\.
+- [ImportFileSize](src/shapes/ImportFileSize.md): long. The declared size of one uploaded file\, in bytes\.
+- [ImportFileSpec](src/shapes/ImportFileSpec.md): structure. One file you intend to upload\.
+- [ImportFileState](src/shapes/ImportFileState.md): structure. A declared file\'s upload state\.
+- [ImportFileStateList](src/shapes/ImportFileStateList.md): list. One entry per declared file\, so no more than ImportFileList allows\.
+- [ImportFileStatus](src/shapes/ImportFileStatus.md): enum. Whether a declared file\'s contents have arrived\.
+- [ImportFormat](src/shapes/ImportFormat.md): enum. The file format of an import\'s source files\.
+- [ImportHeaderLine](src/shapes/ImportHeaderLine.md): string. A header in the Neo4j bulk\-load format\, up to 1\,024 characters\.
+- [ImportId](src/shapes/ImportId.md): string. The service\-assigned identifier of an import job\.
+- [ImportJobData](src/shapes/ImportJobData.md): structure. One import job\.
+- [ImportMapping](src/shapes/ImportMapping.md): structure. What one rule for a set of files says about them\.
+- [ImportMappingGlob](src/shapes/ImportMappingGlob.md): string. A file\-name glob\.
+- [ImportMappingList](src/shapes/ImportMappingList.md): list. Up to 64 file\-mapping rules\.
+- [ImportPart](src/shapes/ImportPart.md): structure. Where to upload one part of a file\.
+- [ImportPartList](src/shapes/ImportPartList.md): list. Upload instructions for up to 1\,000 numbered parts\.
+- [ImportPhase](src/shapes/ImportPhase.md): enum. Which stage a running import has reached\, in order\.
+- [ImportSampleKeys](src/shapes/ImportSampleKeys.md): list. Up to ten object keys sampled from an S3 source listing\.
+- [ImportSource](src/shapes/ImportSource.md): union. Where an import reads its files from\.
+- [ImportSourceFailureReason](src/shapes/ImportSourceFailureReason.md): enum. Which step of reading an S3 source was refused\.
+- [ImportSourceState](src/shapes/ImportSourceState.md): union. An import\'s source as it stands now\.
+- [ImportStatus](src/shapes/ImportStatus.md): enum. Where an import has got to\.
+- [ImportSummary](src/shapes/ImportSummary.md): structure. An import\'s status and recent activity\, without file details or upload URLs\.
+- [ImportSummaryStatus](src/shapes/ImportSummaryStatus.md): enum. Whether an import summary is available\.
+- [ImportUpload](src/shapes/ImportUpload.md): structure. Upload instructions for one file\.
+- [IndexBuildPhase](src/shapes/IndexBuildPhase.md): enum. How far along a running index build is\.
+- [IndexData](src/shapes/IndexData.md): structure. An index\'s definition\, build state\, storage size\, and progress\.
+- [IndexFailureReason](src/shapes/IndexFailureReason.md): enum. Why an index build stopped\.
+- [IndexId](src/shapes/IndexId.md): string. An index name chosen by the caller\, unique within its graph\.
+- [IndexList](src/shapes/IndexList.md): list. One page of results\: at most MaxResults\.
+- [IndexOrder](src/shapes/IndexOrder.md): list. The property order of a composite sorted index\, with two to four keys\.
+- [IndexSortDirection](src/shapes/IndexSortDirection.md): enum. The sort direction for one component of a composite index\.
+- [IndexSortKey](src/shapes/IndexSortKey.md): structure. A property and its sort direction in a composite index\.
+- [IndexStatus](src/shapes/IndexStatus.md): enum. Whether an index can be used yet\.
+- [IndexType](src/shapes/IndexType.md): enum. The index\'s lookup method\. sorted supports ordered property lookups\. fullText supports token and fuzzy search on a string property\.
+- [IndexUsage](src/shapes/IndexUsage.md): structure. How much storage one index occupied on one day\.
+- [IndexUsageList](src/shapes/IndexUsageList.md): list. Storage usage for each index the graph held on the reported day\.
+- [InternalServerException](src/shapes/InternalServerException.md): error, HTTP 500. Leyline could not complete or confirm the request\.
+- [InvitationAssignment](src/shapes/InvitationAssignment.md): structure. Roles to apply atomically when the invitation is accepted\.
+- [InvitationAssignmentList](src/shapes/InvitationAssignmentList.md): list. Role assignments applied when the invitee accepts\.
+- [InvitationData](src/shapes/InvitationData.md): structure. An invitation\'s recipient\, roles\, status\, delivery state\, and expiration\.
+- [InvitationDeliveryStatus](src/shapes/InvitationDeliveryStatus.md): enum. Whether the invitation email is pending\, sent\, or failed\.
+- [InvitationEmail](src/shapes/InvitationEmail.md): string. The recipient\'s email address\, up to 320 characters\.
+- [InvitationId](src/shapes/InvitationId.md): string. i\_ and a ULID\, assigned when the invitation is created\.
+- [InvitationList](src/shapes/InvitationList.md): list. One page of results\: at most MaxResults\.
+- [InvitationStatus](src/shapes/InvitationStatus.md): enum. Whether an invitation can still be accepted\.
+- [JobKind](src/shapes/JobKind.md): enum. What a job was\.
+- [JobOutcome](src/shapes/JobOutcome.md): enum. How a job ended\.
+- [JobUsageOutcome](src/shapes/JobUsageOutcome.md): enum. How a job\'s metered work ended\.
+- [JobsFinished](src/shapes/JobsFinished.md): structure. How many jobs of one kind ended in one way\, and how long they took in all\.
+- [JobsFinishedList](src/shapes/JobsFinishedList.md): list. The jobs that ended\, by kind and outcome\.
+- [LabelName](src/shapes/LabelName.md): string. A node label — the Work in MATCH \(n\:Work\)\.
+- [LimitRefusalList](src/shapes/LimitRefusalList.md): list. The limits that refused requests\, with their counts\.
+- [LimitRefusals](src/shapes/LimitRefusals.md): structure. How many requests one limit refused\.
+- [ListBusiestGraphsInput](src/shapes/ListBusiestGraphsInput.md): structure.
+- [ListBusiestGraphsOutput](src/shapes/ListBusiestGraphsOutput.md): structure.
+- [ListExportsInput](src/shapes/ListExportsInput.md): structure.
+- [ListExportsOutput](src/shapes/ListExportsOutput.md): structure.
+- [ListGraphBackupSchedulesInput](src/shapes/ListGraphBackupSchedulesInput.md): structure.
+- [ListGraphBackupSchedulesOutput](src/shapes/ListGraphBackupSchedulesOutput.md): structure.
+- [ListGraphBackupsInput](src/shapes/ListGraphBackupsInput.md): structure.
+- [ListGraphBackupsOutput](src/shapes/ListGraphBackupsOutput.md): structure.
+- [ListGraphGroupsInput](src/shapes/ListGraphGroupsInput.md): structure.
+- [ListGraphGroupsOutput](src/shapes/ListGraphGroupsOutput.md): structure.
+- [ListGraphHistoriesInput](src/shapes/ListGraphHistoriesInput.md): structure.
+- [ListGraphHistoriesOutput](src/shapes/ListGraphHistoriesOutput.md): structure.
+- [ListGraphHistoryIntervalsInput](src/shapes/ListGraphHistoryIntervalsInput.md): structure.
+- [ListGraphHistoryIntervalsOutput](src/shapes/ListGraphHistoryIntervalsOutput.md): structure.
+- [ListGraphRestoreJobsInput](src/shapes/ListGraphRestoreJobsInput.md): structure.
+- [ListGraphRestoreJobsOutput](src/shapes/ListGraphRestoreJobsOutput.md): structure.
+- [ListGraphsInput](src/shapes/ListGraphsInput.md): structure.
+- [ListGraphsOutput](src/shapes/ListGraphsOutput.md): structure.
+- [ListIndexesInput](src/shapes/ListIndexesInput.md): structure.
+- [ListIndexesOutput](src/shapes/ListIndexesOutput.md): structure.
+- [ListInvitationsInput](src/shapes/ListInvitationsInput.md): structure.
+- [ListInvitationsOutput](src/shapes/ListInvitationsOutput.md): structure.
+- [ListMembersInput](src/shapes/ListMembersInput.md): structure.
+- [ListMembersOutput](src/shapes/ListMembersOutput.md): structure.
+- [ListOrganizationsInput](src/shapes/ListOrganizationsInput.md): structure.
+- [ListOrganizationsOutput](src/shapes/ListOrganizationsOutput.md): structure.
+- [ListQueryJobResultsInput](src/shapes/ListQueryJobResultsInput.md): structure.
+- [ListQueryJobResultsOutput](src/shapes/ListQueryJobResultsOutput.md): structure.
+- [ListQueryJobsInput](src/shapes/ListQueryJobsInput.md): structure.
+- [ListQueryJobsOutput](src/shapes/ListQueryJobsOutput.md): structure.
+- [ListQuotasInput](src/shapes/ListQuotasInput.md): structure.
+- [ListQuotasOutput](src/shapes/ListQuotasOutput.md): structure.
+- [ListRatesInput](src/shapes/ListRatesInput.md): structure.
+- [ListRatesOutput](src/shapes/ListRatesOutput.md): structure.
+- [ListRegionsInput](src/shapes/ListRegionsInput.md): structure.
+- [ListRegionsOutput](src/shapes/ListRegionsOutput.md): structure.
+- [ListRoleBindingsInput](src/shapes/ListRoleBindingsInput.md): structure.
+- [ListRoleBindingsOutput](src/shapes/ListRoleBindingsOutput.md): structure.
+- [ListRolesInput](src/shapes/ListRolesInput.md): structure.
+- [ListRolesOutput](src/shapes/ListRolesOutput.md): structure.
+- [ListServiceAccountApiKeysInput](src/shapes/ListServiceAccountApiKeysInput.md): structure.
+- [ListServiceAccountApiKeysOutput](src/shapes/ListServiceAccountApiKeysOutput.md): structure.
+- [ListServiceAccountsInput](src/shapes/ListServiceAccountsInput.md): structure.
+- [ListServiceAccountsOutput](src/shapes/ListServiceAccountsOutput.md): structure.
+- [ListTotal](src/shapes/ListTotal.md): structure. The reported total across all pages\.
+- [ListUsageDaysInput](src/shapes/ListUsageDaysInput.md): structure.
+- [ListUsageDaysOutput](src/shapes/ListUsageDaysOutput.md): structure.
+- [ListUsageLineItemsInput](src/shapes/ListUsageLineItemsInput.md): structure.
+- [ListUsageLineItemsOutput](src/shapes/ListUsageLineItemsOutput.md): structure.
+- [MaxResults](src/shapes/MaxResults.md): integer. The most results to return in one page\.
+- [MemberData](src/shapes/MemberData.md): structure. One person\'s membership of one organization\.
+- [MemberList](src/shapes/MemberList.md): list. One page of results\: at most MaxResults\.
+- [MemberStatus](src/shapes/MemberStatus.md): enum. Whether a member can use the organization\.
+- [MetadataCurrent](src/shapes/MetadataCurrent.md): boolean. Whether the searchable name and description reflect current graph metadata\.
+- [MeterId](src/shapes/MeterId.md): string. Identifies one thing that is measured and billed\.
+- [MeterMilliUnits](src/shapes/MeterMilliUnits.md): long. How much of a meter was used\, in thousandths of its unit\, rounded down and never negative\.
+- [MeterTotal](src/shapes/MeterTotal.md): structure. One meter\'s total for a month\.
+- [MeterTotalList](src/shapes/MeterTotalList.md): list. One total for each billing meter\.
+- [MeterUnit](src/shapes/MeterUnit.md): string. What one unit of a meter is — for example GB\-month\, M read units\, or queries\.
+- [MetricLatency](src/shapes/MetricLatency.md): structure. Latency percentiles over the requests of one kind\, as Leyline measured them from receiving a request to having its response ready\.
+- [MetricMaxResults](src/shapes/MetricMaxResults.md): integer. The most periods to return in one page\.
+- [MetricPeriod](src/shapes/MetricPeriod.md): structure. Traffic in one period\.
+- [MetricPeriodList](src/shapes/MetricPeriodList.md): list. Traffic periods in chronological order\, up to 2\,016 per page\.
+- [MetricPeriodSeconds](src/shapes/MetricPeriodSeconds.md): integer. The width of one period\, in seconds\: 300 \(five minutes\) or 3600 \(one hour\)\.
+- [MetricTotals](src/shapes/MetricTotals.md): structure. Traffic over a whole window\.
+- [MicroUsd](src/shapes/MicroUsd.md): long. An amount of money in millionths of a US dollar\, so that no amount depends on floating\-point rounding\.
+- [Microseconds](src/shapes/Microseconds.md): long. A duration in microseconds\.
+- [Milliseconds](src/shapes/Milliseconds.md): long. A duration in milliseconds\.
+- [Month](src/shapes/Month.md): string. A calendar month\, as YYYY\-MM\.
+- [NameList](src/shapes/NameList.md): list. Observed names in graph metadata\.
+- [NeedsAttention](src/shapes/NeedsAttention.md): boolean. True when an import needs someone to act\: it is waiting for uploads or it failed\.
+- [NextToken](src/shapes/NextToken.md): string. An opaque continuation token\.
+- [NodeKey](src/shapes/NodeKey.md): string. A node\'s key\, as the node was written\.
+- [NodeLabelData](src/shapes/NodeLabelData.md): structure. One node label\, and the properties seen on nodes carrying it\.
+- [NodeLabelList](src/shapes/NodeLabelList.md): list. Observed node labels with their property names\.
+- [NodeLabelSet](src/shapes/NodeLabelSet.md): list. Unordered node\-label set\, returned in sorted order\.
+- [NodeLabels](src/shapes/NodeLabels.md): list. The labels of a node in a query result\.
+- [NodeValue](src/shapes/NodeValue.md): structure. A node in a query result\.
+- [OrganizationData](src/shapes/OrganizationData.md): structure. One organization\.
+- [OrganizationId](src/shapes/OrganizationId.md): string. Identifies one organization\.
+- [OrganizationList](src/shapes/OrganizationList.md): list. One page of results\: at most MaxResults\.
+- [OrganizationName](src/shapes/OrganizationName.md): string. The organization\'s display name\, as its members see it\.
+- [OrganizationStatus](src/shapes/OrganizationStatus.md): enum. Whether an organization can be used\.
+- [PathNodes](src/shapes/PathNodes.md): list. The keys of the nodes a path in a query result visits\.
+- [PathRelationships](src/shapes/PathRelationships.md): list. The relationships of a path in a query result\.
+- [PathValue](src/shapes/PathValue.md): structure. A path in a query result\.
+- [PrincipalId](src/shapes/PrincipalId.md): string. Identifies a person \(UserId\)\, an API key \(ApiKeyId\)\, or a service account \(ServiceAccountId\)\.
+- [PrincipalPolicyData](src/shapes/PrincipalPolicyData.md): structure. The policy known to this version\.
+- [PrincipalType](src/shapes/PrincipalType.md): enum. What kind of caller a role is assigned to\.
+- [PrincipalTypeList](src/shapes/PrincipalTypeList.md): list. No more than there are principal types\.
+- [PropertyName](src/shapes/PropertyName.md): string. The name of a property on a node or edge\.
+- [PutAuditConfigurationInput](src/shapes/PutAuditConfigurationInput.md): structure.
+- [PutAuditConfigurationOutput](src/shapes/PutAuditConfigurationOutput.md): structure.
+- [PutGraphGroupMembershipInput](src/shapes/PutGraphGroupMembershipInput.md): structure.
+- [PutGraphGroupMembershipOutput](src/shapes/PutGraphGroupMembershipOutput.md): structure.
+- [PutGraphHistoryPolicyInput](src/shapes/PutGraphHistoryPolicyInput.md): structure.
+- [PutGraphHistoryPolicyOutput](src/shapes/PutGraphHistoryPolicyOutput.md): structure.
+- [PutMemberInput](src/shapes/PutMemberInput.md): structure.
+- [PutMemberOutput](src/shapes/PutMemberOutput.md): structure.
+- [PutPrincipalPolicyInput](src/shapes/PutPrincipalPolicyInput.md): structure.
+- [PutPrincipalPolicyOutput](src/shapes/PutPrincipalPolicyOutput.md): structure.
+- [PutRoleBindingInput](src/shapes/PutRoleBindingInput.md): structure.
+- [PutRoleBindingOutput](src/shapes/PutRoleBindingOutput.md): structure.
+- [PutServiceAccountApiKeyExpirationInput](src/shapes/PutServiceAccountApiKeyExpirationInput.md): structure.
+- [PutServiceAccountApiKeyExpirationOutput](src/shapes/PutServiceAccountApiKeyExpirationOutput.md): structure.
+- [PutSpendCapInput](src/shapes/PutSpendCapInput.md): structure.
+- [PutSpendCapOutput](src/shapes/PutSpendCapOutput.md): structure.
+- [QueryEstimateExecutionClass](src/shapes/QueryEstimateExecutionClass.md): enum. The execution API that accepts the estimated statement\.
+- [QueryExecutionMode](src/shapes/QueryExecutionMode.md): enum. Whether to wait for a statement to be applied\.
+- [QueryJobData](src/shapes/QueryJobData.md): structure. One query job\, as the API reports it\.
+- [QueryJobFailureReason](src/shapes/QueryJobFailureReason.md): enum. Why a job failed\.
+- [QueryJobId](src/shapes/QueryJobId.md): string. The service\-assigned identifier of a query job\.
+- [QueryJobList](src/shapes/QueryJobList.md): list. One page of results\: at most MaxResults\.
+- [QueryJobNodePropertyResult](src/shapes/QueryJobNodePropertyResult.md): structure. A node\-property column committed by an algorithm job\.
+- [QueryJobResult](src/shapes/QueryJobResult.md): union. A successful job\'s result\: either a node property written to the graph or paginated rows available until their expiration\.
+- [QueryJobResultValueType](src/shapes/QueryJobResultValueType.md): enum. Scalar types current graph algorithms can write\.
+- [QueryJobRowsResult](src/shapes/QueryJobRowsResult.md): structure. A completed read\-only job\'s result metadata\.
+- [QueryJobStatus](src/shapes/QueryJobStatus.md): enum. The state of a query job\. succeeded\, failed and cancelled are terminal\.
+- [QueryJobStatuses](src/shapes/QueryJobStatuses.md): list. Query job statuses to include in a listing\.
+- [QueryJobSummary](src/shapes/QueryJobSummary.md): structure. Bounded facts about an algorithm run\.
+- [QueryPageSize](src/shapes/QueryPageSize.md): integer. The maximum rows in one keyset page\.
+- [QueryPaginationMode](src/shapes/QueryPaginationMode.md): enum. How an ordered read is divided into result pages\.
+- [QueryParameters](src/shapes/QueryParameters.md): map. Values for the placeholders in a statement\, by name\.
+- [QueryStatement](src/shapes/QueryStatement.md): string. A Cypher statement\.
+- [QueryStats](src/shapes/QueryStats.md): structure. What one query cost\, and how long it took\.
+- [QuotaAdjustable](src/shapes/QuotaAdjustable.md): boolean. Whether an organization\'s value of a quota can differ from the default\.
+- [QuotaCode](src/shapes/QuotaCode.md): enum. The limit identified by ThrottlingException or ServiceQuotaExceededException\.
+- [QuotaSummary](src/shapes/QuotaSummary.md): structure. One quota that applies to an organization\.
+- [QuotaSummaryList](src/shapes/QuotaSummaryList.md): list. Every quota listed for an organization\.
+- [QuotaUnit](src/shapes/QuotaUnit.md): enum. How a quota\'s values are measured\.
+- [QuotaValue](src/shapes/QuotaValue.md): double. An amount in a quota\'s unit\.
+- [RankingExact](src/shapes/RankingExact.md): boolean. Whether a ranking is certainly the true one\.
+- [Rate](src/shapes/Rate.md): structure. What one meter costs from one date\.
+- [RateList](src/shapes/RateList.md): list. One page of rates\: at most MaxResults\.
+- [RateSource](src/shapes/RateSource.md): enum. Which pricing applied to a meter\.
+- [RateTier](src/shapes/RateTier.md): structure. One tier of a tiered price\.
+- [RateTierList](src/shapes/RateTierList.md): list. Pricing tiers in ascending usage order\.
+- [ReadUnits](src/shapes/ReadUnits.md): long. Read units\: 4 KiB of graph data examined\, the unit reads are billed in\.
+- [RecordedLabel](src/shapes/RecordedLabel.md): string. How a person\, key or resource is known — a display name\, a key\'s or a graph\'s name — as the service read it\, which for a record is the moment it was written\.
+- [RecoveryCount](src/shapes/RecoveryCount.md): long. A non\-negative count or byte quantity\, up to 9\,007\,199\,254\,740\,991\.
+- [RecoveryFailureReason](src/shapes/RecoveryFailureReason.md): enum. Why backup\, scheduled backup\, or restore work failed\.
+- [Refreshing](src/shapes/Refreshing.md): boolean. True only while a refresh is known to be pending or running\.
+- [RegionCapability](src/shapes/RegionCapability.md): enum. A role a region plays\.
+- [RegionCapabilityList](src/shapes/RegionCapabilityList.md): list. No more than there are region capabilities\.
+- [RegionDisplayName](src/shapes/RegionDisplayName.md): string. A region\'s name for people\, in the form cloud consoles use\.
+- [RegionStatus](src/shapes/RegionStatus.md): enum. Whether a region is taking traffic\.
+- [RegionSummary](src/shapes/RegionSummary.md): structure. One entry in the region catalogue\: a region Leyline serves from\, what it is called\, and what it does\.
+- [RegionSummaryList](src/shapes/RegionSummaryList.md): list. One page of results\: at most MaxResults\.
+- [RejectedWrites](src/shapes/RejectedWrites.md): structure. How many queued writes were rejected for each reason\.
+- [RelationshipValue](src/shapes/RelationshipValue.md): structure. A relationship in a query result\.
+- [Replayed](src/shapes/Replayed.md): boolean. True when this response replays a recorded outcome for the same clientToken rather than applying the change in this request\.
+- [RequestId](src/shapes/RequestId.md): string. An opaque identifier for one request\.
+- [ResolvedGraphReadView](src/shapes/ResolvedGraphReadView.md): structure. The exact committed state selected before query planning\.
+- [ResourceId](src/shapes/ResourceId.md): string. The identifier of the thing an error or a record is about\, in the form of its own resource type \(an organization\, graph or index id\, a key id\, \.\.\.\)\.
+- [ResourceLocation](src/shapes/ResourceLocation.md): string. The path of a resource a request created\, as the Location header carries it — for example \/v1\/organizations\/\{organizationId\}\/graph\-backups\/\{backupId\}\.
+- [ResourceNotFoundException](src/shapes/ResourceNotFoundException.md): error, HTTP 404. The request names something that does not exist\.
+- [ResourceQuota](src/shapes/ResourceQuota.md): structure. Current resource utilization and the effective admission limit\.
+- [ResourceType](src/shapes/ResourceType.md): enum. What kind of thing an error refers to\.
+- [RestoreCarried](src/shapes/RestoreCarried.md): structure. What a restore carried from its source graph onto the new one\, beyond the data\.
+- [ResultBoolean](src/shapes/ResultBoolean.md): boolean. A boolean in a query result\.
+- [ResultColumnName](src/shapes/ResultColumnName.md): string. The name of a result column\.
+- [ResultFloat](src/shapes/ResultFloat.md): double. A finite floating\-point number in a query result\.
+- [ResultInteger](src/shapes/ResultInteger.md): long. A signed 64\-bit integer in a query result\, exact at every value\.
+- [ResultLabel](src/shapes/ResultLabel.md): string. A node label in a query result\.
+- [ResultProperties](src/shapes/ResultProperties.md): map. The properties of a node or relationship in a query result\, by name\.
+- [ResultPropertyName](src/shapes/ResultPropertyName.md): string. The name of a property in a query result\.
+- [ResultRelationshipLabel](src/shapes/ResultRelationshipLabel.md): string. The label of a relationship in a query result\.
+- [ResultRow](src/shapes/ResultRow.md): list. One result row\: a value per column\, lined up with columns\.
+- [ResultString](src/shapes/ResultString.md): string. A string in a query result\.
+- [ResultValue](src/shapes/ResultValue.md): union. One value in a query result\, as exactly one alternative named for its kind\.
+- [ResultValues](src/shapes/ResultValues.md): list. The values of a list in a query result\.
+- [RetryAfterSeconds](src/shapes/RetryAfterSeconds.md): integer. How long to wait before trying again\, in seconds\.
+- [RevertGraphInput](src/shapes/RevertGraphInput.md): structure.
+- [RevertGraphOutput](src/shapes/RevertGraphOutput.md): structure.
+- [Revision](src/shapes/Revision.md): string. A resource\'s revision\, for conditional changes\.
+- [Role](src/shapes/Role.md): enum. Product roles assigned through role bindings\.
+- [RoleAssigner](src/shapes/RoleAssigner.md): enum. Who may assign a role\.
+- [RoleBindingData](src/shapes/RoleBindingData.md): structure. One principal\'s roles inside one scope\.
+- [RoleBindingList](src/shapes/RoleBindingList.md): list. One page of results\: at most MaxResults\.
+- [RoleDescription](src/shapes/RoleDescription.md): string. A human\-readable summary of a product role\.
+- [RoleList](src/shapes/RoleList.md): list. The complete role set assigned within one binding scope\.
+- [RoleScopeId](src/shapes/RoleScopeId.md): string. The identifier of the role binding\'s scope\.
+- [RoleScopeType](src/shapes/RoleScopeType.md): enum. The boundary inside which the roles apply\.
+- [RoleScopeTypeList](src/shapes/RoleScopeTypeList.md): list. No more than there are scope types\.
+- [RoleSummary](src/shapes/RoleSummary.md): structure. One entry in the role catalogue\: what a role is for\, where it may be bound\, who may hold it\, who may hand it out\, and what it permits\.
+- [RoleSummaryList](src/shapes/RoleSummaryList.md): list. One page of results\: at most MaxResults\.
+- [RowList](src/shapes/RowList.md): list. Query rows in column order\.
+- [S3BucketName](src/shapes/S3BucketName.md): string. The name of the S3 bucket containing the import source\.
+- [S3ImportSource](src/shapes/S3ImportSource.md): structure. Read the import straight from a prefix in your own S3 bucket\.
+- [S3ImportSourceState](src/shapes/S3ImportSourceState.md): structure. The state of an S3 import\'s source\.
+- [S3KeyPrefix](src/shapes/S3KeyPrefix.md): string. A key prefix within a bucket\.
+- [S3ObjectKey](src/shapes/S3ObjectKey.md): string. An S3 object key relative to the source prefix\.
+- [SampleDataset](src/shapes/SampleDataset.md): enum. The sample datasets a graph can be created from\.
+- [SchemaCompleteness](src/shapes/SchemaCompleteness.md): enum. Whether a schema response covers everything\.
+- [SchemaName](src/shapes/SchemaName.md): string. A label or property name observed in a graph\'s data\.
+- [SchemaPreviewCoverage](src/shapes/SchemaPreviewCoverage.md): enum. Whether a schema preview examined the full graph or a sample\.
+- [SchemaPreviewEdge](src/shapes/SchemaPreviewEdge.md): structure. An observed edge type between preview node categories\.
+- [SchemaPreviewEdgeList](src/shapes/SchemaPreviewEdgeList.md): list. A bounded set of observed edge categories in a schema preview\.
+- [SchemaPreviewFreshness](src/shapes/SchemaPreviewFreshness.md): enum. Whether a schema preview is current for the observed graph state\.
+- [SchemaPreviewNode](src/shapes/SchemaPreviewNode.md): structure. A node\-label category observed in a schema preview\.
+- [SchemaPreviewNodeId](src/shapes/SchemaPreviewNodeId.md): string. An identifier used to connect categories within a schema preview\.
+- [SchemaPreviewNodeList](src/shapes/SchemaPreviewNodeList.md): list. A fixed preview subset\, not a paginated schema collection\.
+- [SchemaPreviewStatus](src/shapes/SchemaPreviewStatus.md): enum. Whether a schema preview is available\.
+- [SchemaVocabulary](src/shapes/SchemaVocabulary.md): structure. Observed node labels\, relationship types\, and property names\.
+- [SearchText](src/shapes/SearchText.md): string. Words to find\, in any order\, each matched ignoring case and accents against the start of a word of a name or address\: ada finds \"Ada Lovelace\"\, love and lovelase \(one typo\, from four characters\) find it too\.
+- [ServiceAccountApiKeyData](src/shapes/ServiceAccountApiKeyData.md): structure. Account\-owned credential metadata\.
+- [ServiceAccountApiKeyList](src/shapes/ServiceAccountApiKeyList.md): list. One bounded page of credentials belonging to an account\.
+- [ServiceAccountCredentialPolicy](src/shapes/ServiceAccountCredentialPolicy.md): structure. Credential\-specific rules within the service\-account policy section\.
+- [ServiceAccountCredentialPolicyInput](src/shapes/ServiceAccountCredentialPolicyInput.md): structure. The credential section replaced by a policy put\.
+- [ServiceAccountData](src/shapes/ServiceAccountData.md): structure. One service account\, including its immutable organization and identifier\.
+- [ServiceAccountDescription](src/shapes/ServiceAccountDescription.md): string. Optional details about the workload\.
+- [ServiceAccountId](src/shapes/ServiceAccountId.md): string. A service\-assigned\, opaque workload identifier\.
+- [ServiceAccountList](src/shapes/ServiceAccountList.md): list. One bounded page of service accounts\.
+- [ServiceAccountName](src/shapes/ServiceAccountName.md): string. A display label\, not a unique address\.
+- [ServiceAccountStatus](src/shapes/ServiceAccountStatus.md): enum. Whether an account is enabled\.
+- [ServiceQuotaExceededException](src/shapes/ServiceQuotaExceededException.md): error, HTTP 402. A resource or spending quota has been reached\.
+- [ServiceUnavailableException](src/shapes/ServiceUnavailableException.md): error, HTTP 503. A home holding part of the answer did not respond in time\.
+- [ServiceUnavailableReason](src/shapes/ServiceUnavailableReason.md): enum. Why a complete answer could not be assembled\.
+- [SkipFirstLine](src/shapes/SkipFirstLine.md): boolean. Whether a file\'s first line is a header to skip\.
+- [SourceAccessible](src/shapes/SourceAccessible.md): boolean. Whether an S3 import source can be read as configured\.
+- [SpendCapData](src/shapes/SpendCapData.md): structure. An organization\'s monthly spend cap\.
+- [SpendCapMicroUsd](src/shapes/SpendCapMicroUsd.md): long. A monthly spend cap\, in millionths of a US dollar\: from zero\, which refuses all billable work\, to US\$10\,000\,000 a month\.
+- [SpendCapReached](src/shapes/SpendCapReached.md): boolean. True while this month\'s priced usage has reached the cap\.
+- [StartAuditSearchInput](src/shapes/StartAuditSearchInput.md): structure.
+- [StartAuditSearchOutput](src/shapes/StartAuditSearchOutput.md): structure.
+- [StartExportInput](src/shapes/StartExportInput.md): structure.
+- [StartExportOutput](src/shapes/StartExportOutput.md): structure.
+- [StartImportFileUploadInput](src/shapes/StartImportFileUploadInput.md): structure.
+- [StartImportFileUploadOutput](src/shapes/StartImportFileUploadOutput.md): structure.
+- [StartImportInput](src/shapes/StartImportInput.md): structure.
+- [StartImportOutput](src/shapes/StartImportOutput.md): structure.
+- [StoppedStatements](src/shapes/StoppedStatements.md): structure. Statements stopped by a limit of their own\, by which one\.
+- [TestImportSourceInput](src/shapes/TestImportSourceInput.md): structure.
+- [TestImportSourceOutput](src/shapes/TestImportSourceOutput.md): structure.
+- [ThrottlingException](src/shapes/ThrottlingException.md): error, HTTP 429. The request exceeded a temporary rate or concurrency limit\, or service capacity is temporarily unavailable\.
+- [TierCeilingMilliUnits](src/shapes/TierCeilingMilliUnits.md): long. A tier\'s ceiling as a whole number of thousandths of a quoted unit\, so fractional quoted units remain exact\.
+- [TierPool](src/shapes/TierPool.md): string. Names a group of meters whose tiers count one combined monthly position\.
+- [Truncated](src/shapes/Truncated.md): boolean. True when a list or preview stopped at its cap and more exists than it shows\.
+- [UpdateGraphBackupInput](src/shapes/UpdateGraphBackupInput.md): structure.
+- [UpdateGraphBackupOutput](src/shapes/UpdateGraphBackupOutput.md): structure.
+- [UpdateGraphBackupScheduleInput](src/shapes/UpdateGraphBackupScheduleInput.md): structure.
+- [UpdateGraphBackupScheduleOutput](src/shapes/UpdateGraphBackupScheduleOutput.md): structure.
+- [UpdateGraphGroupInput](src/shapes/UpdateGraphGroupInput.md): structure.
+- [UpdateGraphGroupOutput](src/shapes/UpdateGraphGroupOutput.md): structure.
+- [UpdateGraphInput](src/shapes/UpdateGraphInput.md): structure.
+- [UpdateGraphOutput](src/shapes/UpdateGraphOutput.md): structure.
+- [UpdateOrganizationInput](src/shapes/UpdateOrganizationInput.md): structure.
+- [UpdateOrganizationOutput](src/shapes/UpdateOrganizationOutput.md): structure.
+- [UpdateServiceAccountInput](src/shapes/UpdateServiceAccountInput.md): structure.
+- [UpdateServiceAccountOutput](src/shapes/UpdateServiceAccountOutput.md): structure.
+- [UploadImportSource](src/shapes/UploadImportSource.md): structure. The files to upload for an import\.
+- [UploadImportSourceState](src/shapes/UploadImportSourceState.md): structure. The state of an upload import\'s files\.
+- [UploadPartNumber](src/shapes/UploadPartNumber.md): integer. An upload part number\, starting at 1\.
+- [UploadUrl](src/shapes/UploadUrl.md): string. A URL to upload to\.
+- [UploadedPartNumberList](src/shapes/UploadedPartNumberList.md): list. The numbers of the parts of one file that have arrived\.
+- [UsageDay](src/shapes/UsageDay.md): structure. An organization\'s usage on one UTC day\, every meter listed whether or not it was used\.
+- [UsageDayList](src/shapes/UsageDayList.md): list. Days of one month\: at most 31\.
+- [UsageDayMeter](src/shapes/UsageDayMeter.md): structure. One meter\'s usage on one day\.
+- [UsageDayMeterList](src/shapes/UsageDayMeterList.md): list. One entry per meter\, in the same order as GetUsage\'s totals\.
+- [UsageEstimate](src/shapes/UsageEstimate.md): structure. A projection of where the current month will land\.
+- [UsageLineItem](src/shapes/UsageLineItem.md): structure. A graph\'s usage for one UTC day\, priced with that day\'s applicable rates\.
+- [UsageLineItemList](src/shapes/UsageLineItemList.md): list. One page of line items\: at most MaxResults\.
+- [UsageLineMeter](src/shapes/UsageLineMeter.md): structure. One meter\'s graph\-day quantity and allocated cost\.
+- [UsageLineMeterList](src/shapes/UsageLineMeterList.md): list. Meters in catalog order\, then destination region\; new meters may add entries\.
+- [UsageStatus](src/shapes/UsageStatus.md): enum. Whether a day\'s usage of a meter can still change\.
+- [UserId](src/shapes/UserId.md): string. The service\-assigned identifier of a user\, shared across their organization memberships\.
+- [UserProfile](src/shapes/UserProfile.md): structure. A person\, as other members of their organization see them\.
+- [ValidationException](src/shapes/ValidationException.md): error, HTTP 400. Something about the request itself is wrong\, and repeating it unchanged will fail the same way\.
+- [ValidationExceptionField](src/shapes/ValidationExceptionField.md): structure. One input field that failed validation\.
+- [ValidationExceptionFieldList](src/shapes/ValidationExceptionFieldList.md): list. Input fields that failed validation\.
+- [ValidationExceptionReason](src/shapes/ValidationExceptionReason.md): enum. Why a request failed validation\.
+- [ValidationFieldName](src/shapes/ValidationFieldName.md): string. A \/\-separated path of member names\, list indexes and map keys\, for example policy\/enabled\/retentionSeconds or files\/2\/name\.
+- [WriteData](src/shapes/WriteData.md): structure. An accepted write\'s identifier\, status\, and completed generation\.
+- [WriteId](src/shapes/WriteId.md): string. Opaque identity returned by ExecuteQuery\.
+- [WriteRejectionReason](src/shapes/WriteRejectionReason.md): enum. Why an accepted write was rejected\.
+- [WriteStatus](src/shapes/WriteStatus.md): enum. The state of an accepted write\. succeeded and rejected are terminal\.
+- [WriteUnits](src/shapes/WriteUnits.md): long. Write units\: graph rows a write created\, changed or deleted\, once per statement\.
+
+## Optional
+
+- [llms-full.txt](llms-full.txt): every page above in one file
+- [describe.json](describe.json): the whole reference as JSON (`crucible.describe/1`)
+- [changes.json](changes.json): the release chain alone (`crucible.changes/1`)
