@@ -1,0 +1,58 @@
+---
+title: Cypher support
+description: The openCypher subset Leyline runs, and how an unsupported statement is refused.
+---
+
+Leyline runs an openCypher subset. Send one statement to [ExecuteQuery](/docs/api/execute-query/). A statement the subset does not include is refused before it runs, and the error names the construct. Leyline does not rewrite it into a nearby query.
+
+<Callout title="If it is not listed, it does not run">
+  The pages in this section are the supported surface. [What Leyline refuses](/docs/cypher/refused) is the matching list of constructs, each with the form to write instead.
+</Callout>
+
+Keywords are case-insensitive. Names, labels, relationship types and property names keep the case you write. `//` and `/* */` comments are whitespace. A string uses single or double quotes and has no escape syntax: the quote you opened with ends it.
+
+Use `parameters` for values. A placeholder is `$name`, and the name is ASCII letters, digits and underscores. The same parameter map accepts strings, booleans, null, signed 64-bit integers, finite floats and nested lists of those. An object is rejected before the statement runs.
+
+## What runs
+
+| Area | Supported | Detail |
+| --- | --- | --- |
+| Patterns | `MATCH` chains, branches, `OPTIONAL MATCH`, directed and undirected edges, variable-length walks, `shortestPath`, named paths | [Patterns](/docs/cypher/patterns) |
+| Clauses | `WHERE`, `RETURN`, `WITH`, `UNWIND`, `UNION` / `UNION ALL`, `ORDER BY`, `SKIP`, `LIMIT`, `EXPLAIN` | [Clauses](/docs/cypher/clauses) |
+| Expressions | Comparisons, boolean operators, arithmetic, `CASE`, lists, `EXISTS` and `COUNT` subqueries, the scalar functions below | [Expressions](/docs/cypher/expressions) |
+| Values | Null, boolean, string, integer, float, list, node, relationship, path | [Values](/docs/cypher/values) |
+| Writes | `CREATE`, `MERGE`, `SET`, `REMOVE`, `DELETE`, `DETACH DELETE` | [Writes](/docs/cypher/writes) |
+| Calls | `CALL` is the whole statement. No `YIELD` | [Calls](/docs/cypher/calls) |
+| Full-text search | `CALL fulltext.search` on a query | [Full-text search](/docs/cypher/full-text) |
+| Algorithms | `CALL pagerank`, `wcc`, `cdlp`, `bfs`, `lcc` as jobs | [Algorithms](/docs/cypher/algorithms) |
+
+To read a retained generation, pass `readView: { generation }` to [ExecuteQuery](/docs/api/execute-query/).
+
+## Limits that refuse a statement
+
+These bounds are enforced. Crossing one returns [ValidationException](/docs/api/types/validation-exception/) and does not change the graph.
+
+| Limit | Bound |
+| --- | --- |
+| Statement length | 1 to 10,000 characters |
+| Rows a read may materialise | 1,000,000 |
+| Rows one statement's `UNWIND`s may build | 5,000,000 |
+| Bytes one `UNWIND` stage may hold | 256 MiB |
+| Response body | 5 MiB. Bound the result with `LIMIT`, or page an ordered read |
+| Variable-length hops | 1 to 10,000. An omitted upper bound is 10,000 |
+| Expression nesting | 128 levels |
+| Labels on one node | 64 |
+| Keyset page | `LIMIT` 1 to 100, one to four `ORDER BY` keys, no `SKIP` |
+
+A query that passes these bounds and still runs too long returns `queryTimeout`. A query that passes the row bound returns `rowLimitExceeded`. Work already read is billed. The request fields, including keyset paging, are on [ExecuteQuery](/docs/api/execute-query/).
+
+## Where a result differs from Neo4j
+
+These parse and run. The answer is Leyline's, and each one is specified on the page linked here.
+
+* A variable-length walk returns one row per distinct endpoint, not one row per path. [Patterns](/docs/cypher/patterns).
+* The node's identity is its `key` string. There is no internal id on the wire. [Writes](/docs/cypher/writes).
+* `ORDER BY` treats null as the largest value. `NaN` fails every comparison except `<>`, and sorts after every other float. [Values](/docs/cypher/values).
+* Integer arithmetic wraps at 64 bits. Division or remainder by zero is an error. [Values](/docs/cypher/values).
+* A write stands alone. `RETURN` after `CREATE`, `MERGE`, `SET`, `REMOVE` or `DELETE` is refused. [Writes](/docs/cypher/writes).
+* `CALL` takes the invocation only. `YIELD` is refused. Algorithm calls are jobs and write a property instead of returning rows. [Calls](/docs/cypher/calls) and [Algorithms](/docs/cypher/algorithms).

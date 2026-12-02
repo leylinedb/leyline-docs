@@ -1,0 +1,34 @@
+---
+title: Run queries and track jobs
+description: Bound synchronous reads, follow accepted writes, and retrieve query and algorithm results.
+---
+
+Use [ExecuteQuery](/docs/api/execute-query/) for bounded reads and writes. Pass values in `parameters` and refer to them in Cypher as `$name`. See the [supported Cypher syntax](/docs/cypher/) and [value types](/docs/cypher/values/).
+
+## Read and page through results
+
+Pair each array in `rows` with the names in `columns`. Add a `LIMIT` to small interactive reads. For ordered paging, use `paginationMode: 'keyset'` with a compatible `ORDER BY`, `LIMIT`, and ready index. [CreateIndex](/docs/api/create-index/) and [GetIndex](/docs/api/get-index/) create an index and report when it is ready. Repeat the same request with the returned `nextToken`. Pages read the same committed snapshot and the token expires 15 minutes after the first page.
+
+## Follow an accepted write
+
+Use a unique `clientToken` for each logical write. If a request must be retried, preserve its token and inputs. A synchronous write can return `queued`. That acknowledges durable acceptance into the write-ahead log. Poll [GetWrite](/docs/api/get-write/) with the returned `writeId` until `succeeded` or `rejected`. Submit dependent writes only after success. Reads can use `readView.atLeastGeneration` with the completed `generation` to include the write.
+
+Write-token replay is guaranteed for at least eight hours. Save the receipt and reconcile an unresolved outcome before issuing another logical write. After that window, token recognition can vary. Replaying a committed write returns its generation with empty rows.
+
+## Submit a background job
+
+Use [CreateQueryJob](/docs/api/create-query-job/) for a read or algorithm. For example, with the quickstart's `client` and `target`:
+
+```ts
+const { job } = await client.createQueryJob({
+  ...target,
+  query: "CALL pagerank({writeProperty: 'rank', edgeType: 'FOLLOWS'})",
+});
+console.log(job.id);
+```
+
+1. Poll [GetQueryJob](/docs/api/get-query-job/) with that ID while `queued` or `running`. If it ends `failed`, inspect `failureReason`.
+2. After `succeeded`, fetch a read job's rows with [ListQueryJobResults](/docs/api/list-query-job-results/) and follow `nextToken`. Results expire 24 hours after completion.
+3. For an algorithm that writes properties, read the property with a separate Cypher query after success. See [Graph algorithms](/docs/cypher/algorithms/) for the committed generation and result details.
+
+Use [CancelQueryJob](/docs/api/cancel-query-job/) to stop an unfinished job. Check the final job status before submitting dependent work.

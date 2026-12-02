@@ -1,0 +1,54 @@
+---
+title: Values
+description: Leyline's Cypher types, null and NaN rules, ordering, and the JSON shape of a result.
+---
+
+A result cell is null, a boolean, a string, a signed 64-bit integer, a float, a list, a node, a relationship, or a path. Lists nest. There is no map type, no temporal type, and no byte array. A map literal is refused.
+
+Parameters use the same scalars and lists. A parameter cannot be an object, and it cannot be a non-finite float. Request and response size limits apply to the whole value. [ExecuteQuery](/docs/api/execute-query/) returns these values in `rows`, lined up with `columns`.
+
+## Nodes, relationships and paths
+
+`RETURN a` on a node is an object:
+
+```json
+{"key": "alice", "labels": ["Person"], "props": {"city": "paris", "age": 31}}
+```
+
+`key` is the identity. `labels` lists the node's labels. `props` holds the other properties. Names that start with `__` stay inside the engine and are not properties.
+
+`RETURN r` on one relationship is an object:
+
+```json
+{"src": "alice", "label": "FOLLOWS", "dst": "bob", "props": {"since": 2020}}
+```
+
+`src` and `dst` are node keys. A path is a JSON array of those relationship objects, in walk order. A client tells a path from one relationship by that array.
+
+An unmatched `OPTIONAL MATCH` name is null in the row.
+
+## Null
+
+A missing property is null. Comparing null with anything yields null, and a `WHERE` keeps a row only when the predicate is true, so the row is dropped. `IS NULL` and `IS NOT NULL` answer true or false.
+
+`ORDER BY` treats null as the largest value. Ascending puts null last. Descending puts it first. A composite key applies that rule to each column.
+
+Aggregates skip null. `coalesce` returns the first argument that is not null.
+
+## Numbers
+
+Integers are signed 64-bit. Arithmetic on two integers stays integral and wraps on overflow. Negation wraps as well. Division or remainder by zero is an error.
+
+If either operand is a float, the operation is floating-point. An integer and the float of the same number compare as that number, exactly, so the integer `2^53 + 1` is greater than the float `2^53`.
+
+`NaN` fails every comparison except `<>`, which is true. `ORDER BY`, `min` and `max` place `NaN` after every other float, and equal to itself.
+
+`DISTINCT`, grouping and list membership treat values by equivalence: `1` and `1.0` are one value, `-0.0` and `0.0` are one value, and every `NaN` is one value. Equality (`=`) is the other relation: `NaN = NaN` is false, and a null operand makes `=` null. A group shows whichever of the equivalent values the fold saw first. Project `toFloat(x)` or `toInteger(x)` when the column has to be one type.
+
+## Strings and lists
+
+String comparison and the three string predicates are case-sensitive. `+` concatenates two strings. It does not concatenate lists.
+
+A list compares element by element. A null element makes the comparison null, unless an earlier pair already differs. `IN` uses the same numeric equivalence as grouping, so `1 IN [1.0]` holds.
+
+Property names and string data may be any UTF-8 text except a property name that starts with `__`. Identifiers, labels and relationship types written in a statement are ASCII.

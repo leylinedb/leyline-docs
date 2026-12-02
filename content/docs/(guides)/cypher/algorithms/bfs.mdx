@@ -1,0 +1,28 @@
+---
+title: Breadth-first search
+description: CALL bfs writes the hop distance from one source node.
+---
+
+`CALL bfs` writes an integer hop distance on `writeProperty`. The source node is `0`. Each step follows one relationship. A node the walk never reaches is the maximum signed 64-bit integer, `9223372036854775807`, not null.
+
+The shared job rules are on [Algorithms](/docs/cypher/algorithms).
+
+```cypher
+CALL bfs({
+  writeProperty: 'distance',
+  source: 'alice',
+  edgeType: 'FOLLOWS',
+  undirected: false
+})
+```
+
+| Argument | Required | Meaning |
+| --- | --- | --- |
+| `writeProperty` | yes | Property that receives the integer distance. |
+| `source` | yes | Key of the start node, as a string literal. |
+| `edgeType` | no | One relationship type. Omit it to follow every type. |
+| `undirected` | no | Boolean. The default is false, which follows each relationship in its stored direction. `true` follows it both ways. |
+
+There is no `iterations` argument. The walk stops when no new node is reached. A missing `source` is refused: `bfs requires source: '<node key>'`.
+
+The call is refused on a graph of more than 4,294,967,295 nodes.

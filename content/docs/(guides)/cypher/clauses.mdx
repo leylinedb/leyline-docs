@@ -1,0 +1,114 @@
+---
+title: Clauses
+description: WHERE, RETURN, WITH, UNWIND, UNION, ordering and EXPLAIN in a Leyline statement.
+---
+
+A read is one `MATCH`, then its projection. `WITH` and `UNWIND` add stages in front of `RETURN`. `UNION` joins whole statements. `EXPLAIN` can prefix any of them.
+
+```cypher
+EXPLAIN
+MATCH (a:Person)-[:FOLLOWS]->(b)
+WHERE b.city = $city
+RETURN b.name, count(a) AS followers
+ORDER BY followers DESC
+LIMIT 10
+```
+
+There is no second `MATCH`. A later pattern is a comma branch or an `OPTIONAL MATCH`, and both are described under [Patterns](/docs/cypher/patterns). A stage after `WITH` cannot open a `MATCH` either. The statement ends at `RETURN`.
+
+## WHERE
+
+`WHERE` keeps a row when the predicate is true. Null and false both drop the row. `NOT`, `AND`, `OR` and `XOR` use openCypher's three-valued tables, so `NOT` of a null comparison is still null and the row is dropped. `IS NULL` and `EXISTS` are never null.
+
+```cypher
+MATCH (a:Person)
+WHERE a.age >= 21 AND NOT a:Employee AND a.city IN ['paris', 'lyon']
+RETURN a.key
+```
+
+Comparisons are `=`, `<>`, `<`, `<=`, `>`, `>=`, `STARTS WITH`, `ENDS WITH` and `CONTAINS`. The string tests are case-sensitive, and the right-hand side has to be a string. `IN` applies to one property: `a.city IN [...]`. A label test in `WHERE` is `a:Person`, including `a:Person:Customer` for both.
+
+The predicate grammar is on [Expressions](/docs/cypher/expressions).
+
+## RETURN
+
+```cypher
+MATCH (a)
+RETURN a.city, count(*) AS n
+ORDER BY n DESC
+SKIP 10
+LIMIT 10
+```
+
+List the columns. There is no `RETURN *`. A bare name, `a`, returns the node, relationship or path bound to `a`. `a.city` returns the property, or null when `a` has none. Any other expression needs no special form. Give a column a name with `AS`.
+
+`DISTINCT` removes duplicate rows. It cannot sit on a `RETURN` that also groups. Grouping is already one row per key.
+
+An aggregate in the projection groups by the other items. The aggregates are `count`, `sum`, `avg`, `min` and `max`.
+
+* `count(*)` counts rows. `count(a)` counts rows where `a` is bound. An unmatched `OPTIONAL MATCH` name does not count.
+* `count(DISTINCT a)` and `count(DISTINCT a.city)` count distinct values. `count(DISTINCT *)` is refused.
+* `sum` and `avg` require numbers. A string, boolean, list, node or relationship is an error, and the error names the type.
+* `min` and `max` ignore null. Over no values, `count` and `sum` are `0`, and `avg`, `min` and `max` are null. An aggregate with no `MATCH` row still returns one row.
+* An aggregate is a projection item. `round(avg(a.age))` is refused. Compute the aggregate in a `WITH`, then apply the function to the alias: `MATCH (a) WITH avg(a.age) AS age RETURN round(age)`.
+
+`SKIP` and `LIMIT` are non-negative integer literals. A parameter is not accepted there.
+
+## WITH
+
+`WITH` is the same projection as `RETURN`, and the next stage sees only those columns, by name.
+
+```cypher
+MATCH (a:Person)-[:FOLLOWS]->(b)
+WITH a, count(b) AS followers
+WHERE followers > 10
+RETURN a.key, followers
+ORDER BY followers DESC
+```
+
+Every item that is not a bare variable needs `AS`. A bare variable keeps its name. `ORDER BY` and `SKIP` / `LIMIT` on the `WITH` apply before the next stage. The `WHERE` after `WITH` filters those aliases.
+
+`EXISTS` and `COUNT` read the graph from the `MATCH` that bound their anchor. They are refused after `WITH`.
+
+## UNWIND
+
+`UNWIND` turns a list into rows. The other columns are carried along. One element produces one row. A null element is a null value. Null and the empty list produce no row. A value that is not a list produces one row holding that value.
+
+```cypher
+UNWIND $names AS name
+RETURN name
+```
+
+`UNWIND` can open the statement, or sit between `WITH` and `RETURN`. The list expression follows the scalar rules.
+
+## UNION
+
+```cypher
+MATCH (a:Person) RETURN a.key AS key
+UNION
+MATCH (a:City) RETURN a.key AS key
+```
+
+`UNION` returns distinct rows. `UNION ALL` keeps duplicates. A chain is one or the other. Mixing them is refused, because the two deduplicate differently. Every arm has to return the same column names. A write cannot be an arm.
+
+## ORDER BY
+
+`ORDER BY` names a returned alias, a returned bare variable, `var.prop`, or an aggregate that the same projection returns. Each key takes `ASC` or `DESC`. `ASC` is the default. A composite key applies the direction per column.
+
+```cypher
+MATCH (a:Person)
+RETURN a.city AS city, count(*) AS n
+ORDER BY n DESC, city ASC
+```
+
+Null is the largest sort value: ascending puts it last, descending puts it first, per key. The rest of the ordering rules are on [Values](/docs/cypher/values).
+
+## Paging
+
+`SKIP` and `LIMIT` offset into the result. For a stable page through an ordered read, [ExecuteQuery](/docs/api/execute-query/) accepts `paginationMode: "KEYSET"`.
+
+A keyset query orders by one to four stored properties, sets `LIMIT` from 1 to 100, and has no `SKIP`. A single property needs a ready index scoped to the node's label. Several properties need a ready index in that property order and those directions. Pass `nextToken` back with the same statement, parameters and read view. The token holds the page to the generation of the first request and expires 15 minutes after that request.
+
+## EXPLAIN
+
+`EXPLAIN` in front of a statement returns the plan instead of the rows or the write. The statement still has to be one the subset accepts. `PROFILE` is refused.

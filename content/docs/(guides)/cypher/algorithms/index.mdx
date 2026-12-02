@@ -1,0 +1,47 @@
+---
+title: Algorithms
+description: PageRank, components, label propagation, breadth-first search and clustering, as query jobs.
+---
+
+An algorithm call writes a number onto a node property. It does not return rows. Submit it to [CreateQueryJob](/docs/api/create-query-job/) and poll [GetQueryJob](/docs/api/get-query-job/) until the job succeeds or fails. [ExecuteQuery](/docs/api/execute-query/) refuses the same statement.
+
+[EstimateQuery](/docs/api/estimate-query/) plans the statement and returns read units. It does not create a job.
+
+The call is the whole statement. Arguments are literals. A parameter is refused. `writeProperty` is required: a string literal naming the property that receives the result. It cannot start with `__`. `edgeType` limits the walk to one relationship type. Omit it to use every type. A type the graph does not have fails the job.
+
+A write job needs a `clientToken`. Retry the same token and the same body. The token rule is the same one [writes](/docs/cypher/writes) use, and the request shape is on CreateQueryJob.
+
+```cypher
+CALL pagerank({ writeProperty: 'rank', edgeType: 'FOLLOWS' })
+```
+
+When the job succeeds, `result.nodeProperty` names the property, its scalar type, how many nodes were written, the generation the algorithm read, and `manifestGeneration`, the first generation that contains the complete property. Read it with ExecuteQuery and pass that generation as `readView.atLeastGeneration`.
+
+```cypher
+MATCH (a)
+RETURN a.key, a.rank
+ORDER BY a.rank DESC
+LIMIT 10
+```
+
+`summary` carries the bounded facts for that algorithm: `completedIterations` for PageRank and label propagation, `componentCount` for weakly connected components, `triangleCount` for local clustering coefficient.
+
+| Call | Writes | Page |
+| --- | --- | --- |
+| `pagerank` | float rank of every node | [PageRank](/docs/cypher/algorithms/pagerank) |
+| `wcc` | integer shared by each weakly connected component | [Weakly connected components](/docs/cypher/algorithms/wcc) |
+| `cdlp`, also `label_propagation` | integer community label | [Label propagation](/docs/cypher/algorithms/label-propagation) |
+| `bfs` | integer hop distance from `source` | [Breadth-first search](/docs/cypher/algorithms/bfs) |
+| `lcc` | float local clustering coefficient | [Local clustering coefficient](/docs/cypher/algorithms/lcc) |
+
+Weighted shortest paths and Louvain are not calls. `cdlp` is label propagation, not Louvain.
+
+## How large a graph
+
+These bounds refuse the job before it runs. The error names the call and the node count.
+
+| Call | Nodes |
+| --- | --- |
+| `wcc`, `cdlp`, `bfs` | 4,294,967,295 |
+| `label_propagation` | 20,000,000. Above that, call `cdlp`. It is the same algorithm. |
+| `lcc` | 250,000,000 |

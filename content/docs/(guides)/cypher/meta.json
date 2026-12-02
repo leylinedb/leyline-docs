@@ -1,0 +1,15 @@
+{
+  "title": "Cypher",
+  "pages": [
+    "index",
+    "patterns",
+    "clauses",
+    "expressions",
+    "values",
+    "writes",
+    "calls",
+    "full-text",
+    "algorithms",
+    "refused"
+  ]
+}

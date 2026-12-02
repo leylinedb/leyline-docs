@@ -1,0 +1,22 @@
+---
+title: Weakly connected components
+description: CALL wcc writes one integer per component, ignoring relationship direction.
+---
+
+`CALL wcc` writes an integer on `writeProperty`. Nodes that can reach each other when direction is ignored share that integer. Nodes that cannot receive different integers. A node with no selected relationship is its own component. The integer identifies the component. It is not the node key.
+
+The answer is exact. There is no iteration count. The shared job rules are on [Algorithms](/docs/cypher/algorithms).
+
+```cypher
+CALL wcc({ writeProperty: 'component', edgeType: 'FOLLOWS' })
+```
+
+| Argument | Required | Meaning |
+| --- | --- | --- |
+| `writeProperty` | yes | Property that receives the integer. |
+| `edgeType` | no | One relationship type. Omit it to use every type. |
+| `undirected` | no | The algorithm is defined on an undirected neighbourhood. Omit this, or set it to `true`. `false` is refused. |
+
+`summary.componentCount` is how many distinct components the run found.
+
+`iterations`, `damping`, `tolerance` and `source` are not arguments. The error names the ones this call accepts: `writeProperty`, `edgeType` and `undirected`.

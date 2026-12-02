@@ -1,0 +1,19 @@
+---
+title: Handle limits and read usage
+description: Respond to API errors and interpret metered organization usage.
+---
+
+## Retry safely
+
+- For throttling, follow the retry delay when the service provides one and use exponential backoff with jitter. Check `quotaCode` when present to identify the limit.
+- For a capacity quota that remains exhausted, inspect the resource and the operation's error details before retrying.
+- For a validation or access error, correct the request or check the key's role binding. A retry with the same invalid input still fails.
+- For a lost connection or a retryable server error, retry a read, an idempotent operation, or an operation protected by a stable token. Reuse the original `clientToken` and inputs. Record `x-request-id` when reporting API failures.
+
+See the [HTTP SDK guide](/docs/sdk/http/) for headers and error fields. Check each operation's reference for its errors and limits.
+
+## Review organization usage
+
+Use [GetUsage](/docs/api/get-usage/) for a monthly summary, [ListUsageDays](/docs/api/list-usage-days/) for daily totals, and [ListUsageLineItems](/docs/api/list-usage-line-items/) for the quantities and rates behind costs. Read and write units measure metered work. Storage byte-seconds measure the amount of data over time. Amounts in micro-USD are millionths of a US dollar.
+
+Use [ListRates](/docs/api/list-rates/) for the API's rates and [GetBalance](/docs/api/get-balance/) for the organization balance. Some failed requests can include metered work, such as a query that reaches its execution limit after reading data. Check the usage report when reconciling a job or request.

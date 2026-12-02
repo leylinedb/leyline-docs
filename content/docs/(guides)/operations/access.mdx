@@ -1,0 +1,21 @@
+---
+title: Manage access
+description: Invite people, scope API keys, and recover access to the console.
+---
+
+Manage access in the organization that owns the graph. Use a human console account for administration and give each application its own credential.
+
+## Invite people
+
+Use the organization console or [CreateInvitation](/docs/api/create-invitation/) to invite a person by email. Include the role assignments they need and ask them to accept while signed in with the invited email. Review pending invitations with [ListInvitations](/docs/api/list-invitations/) and revoke an invitation you no longer intend to grant with [DeleteInvitation](/docs/api/delete-invitation/).
+
+## Scope and rotate API keys
+
+1. Call [CreateServiceAccount](/docs/api/create-service-account/), then [CreateServiceAccountApiKey](/docs/api/create-service-account-api-key/). Store the returned `secret` in your secret manager and keep `apiKey.id` for rotation.
+2. Use [ListRoles](/docs/api/list-roles/) to choose the role and scope for the service account. Grant `graphReader` on one graph for a read-only client. For the quickstart, grant `graphCreator` on the organization.
+3. Use [PutRoleBinding](/docs/api/put-role-binding/) with `principalType: 'serviceAccount'` and the service account ID as `principalId`. Set `scopeType` and `scopeId` to the graph or organization and its ID. Supply the complete `roles` array for that binding. Check access as the key before deploying it.
+4. To rotate, create a replacement key for the same service account, update the application secret, and verify access. Revoke the previous key with [DeleteServiceAccountApiKey](/docs/api/delete-service-account-api-key/). Use [PutServiceAccountApiKeyExpiration](/docs/api/put-service-account-api-key-expiration/) to set an expiry.
+
+## Recover a second factor
+
+Store recovery codes securely when enrolling in MFA. If you lose your authenticator, use the console recovery flow with your email, password, and an unused code. Without a code, the recovery hold takes 48 hours and can be cancelled through verified email or by another organization owner. Re-enroll MFA after recovery. Key creation and owner role changes are restricted for 24 hours after a completed recovery hold clears the second factor. For Google sign-in, recover access through Google.

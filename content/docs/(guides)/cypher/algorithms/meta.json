@@ -1,0 +1,4 @@
+{
+  "title": "Algorithms",
+  "pages": ["index", "pagerank", "wcc", "label-propagation", "bfs", "lcc"]
+}

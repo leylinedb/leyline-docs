@@ -1,0 +1,6 @@
+{
+  "title": "Guides",
+  "description": "How Leyline works, and how to use it",
+  "root": true,
+  "pages": ["index", "quickstart", "operations", "cypher"]
+}

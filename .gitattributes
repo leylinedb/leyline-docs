@@ -1,0 +1,14 @@
+* text=auto
+
+# The API reference, written by release pull requests and never edited by
+# hand. The Markdown pages diff readably and show what a model change did;
+# the whole-reference files are too large to read as a diff.
+api/** linguist-generated=true
+public/docs/api/** linguist-generated=true
+api/describe.json -diff
+api/openapi.json -diff
+api/sdks.json -diff
+public/docs/api/describe.json -diff
+public/docs/api/openapi.json -diff
+public/docs/api/sdks.json -diff
+public/docs/api/llms-full.txt -diff

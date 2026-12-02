@@ -1,0 +1,34 @@
+---
+title: Full-text search
+description: CALL fulltext.search runs in ExecuteQuery against one full-text index.
+---
+
+`CALL fulltext.search` runs inside [ExecuteQuery](/docs/api/execute-query/), synchronously. It is not a [query job](/docs/api/create-query-job/). The call is the whole statement. [Calls](/docs/cypher/calls) covers what cannot follow it.
+
+The graph needs a full-text index on a node property, created with [CreateIndex](/docs/api/create-index/) and `indexType` `FULL_TEXT`. Search does not scan a property that has no text index. An index that is still building returns a conflict.
+
+```cypher
+CALL fulltext.search({
+  index: 'body-text',
+  query: $text,
+  distance: 1,
+  limit: 20,
+  filter: node.status = $status AND node.year >= 2024
+})
+```
+
+Name the index with exactly one of `target`, `index` or `property`. If `target` matches two indexes, the call is refused. Use `index` or `property` to say which one. The names, the query, the distance, the limit and the filter values may be parameters. An [algorithm](/docs/cypher/algorithms) argument may not.
+
+| Argument | Required | Meaning |
+| --- | --- | --- |
+| `target` | one of these three | An index name or a property name. At most 256 bytes. |
+| `index` | one of these three | The full-text index name. At most 63 bytes. |
+| `property` | one of these three | The property whose full-text index to search. At most 256 bytes. |
+| `query` | yes | The search text. |
+| `distance` | no | `0` or `1`. The default is `0`, an exact match. `1` allows one edit. |
+| `limit` | no | `1` to `100`. The default is `20`. |
+| `filter` | no | A predicate on `node`, applied before the limit. |
+
+Exact search uses `AND` across tokens and ranks with BM25. Tokens are lowercased. The filter is one to eight comparisons joined by `AND`. Each comparison is `node.<property>` against a literal or a parameter, with `=`, `<>`, `<`, `<=`, `>`, `>=`, `CONTAINS`, `STARTS WITH`, `ENDS WITH`, `IS NULL` or `IS NOT NULL`. `node.key` is allowed. `OR`, `NOT`, `IN` and arithmetic are refused in the filter.
+
+The result columns are `node` and `score`. `node` is the node object from [Values](/docs/cypher/values). Keyset paging does not apply. The call carries its own `limit`.

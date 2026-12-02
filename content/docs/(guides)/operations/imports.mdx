@@ -1,0 +1,53 @@
+---
+title: Import data
+description: Load CSV or Parquet into an empty graph from an upload or an S3 prefix.
+---
+
+Create an empty graph with [CreateGraph](/docs/api/create-graph/). An import builds the first dataset for that graph. Use [Cypher writes](/docs/cypher/writes/) to update an existing dataset.
+
+## Upload a CSV fixture
+
+Save this file as `people.csv`. The `:ID` column supplies the node key and `:LABEL` supplies the label.
+
+```csv
+:ID,:LABEL,name
+ada,Person,Ada
+grace,Person,Grace
+```
+
+Use the `client` from the [quickstart](/docs/quickstart/) and a separate empty graph. Set `target` to an object containing its `organizationId` and `graphId`.
+
+```ts
+const { readFile } = await import('node:fs/promises');
+const fileName = 'people.csv';
+const bytes = await readFile(fileName);
+const reservation = await client.createImport({
+  ...target,
+  format: 'csv',
+  source: { upload: { files: [{ name: fileName, sizeBytes: BigInt(bytes.length) }] } },
+});
+const job = { ...target, importId: reservation.import.id };
+console.log('Import ID', job.importId);
+
+const { upload } = await client.startImportFileUpload({ ...job, fileName });
+if (!upload.url) throw new Error('Expected a single upload URL for this fixture.');
+const response = await fetch(upload.url, { method: 'PUT', body: bytes });
+if (!response.ok) throw new Error(`Upload failed: HTTP ${response.status}`);
+
+await client.completeImportFileUpload({ ...job, fileName });
+await client.startImport(job);
+console.log((await client.getImport(job)).import);
+```
+
+Poll [GetImport](/docs/api/get-import/) with backoff until `done`. Then run `MATCH (p:Person) RETURN p.key, p.name LIMIT 5` to verify the two rows. On `failed`, inspect the failure reason and error report. [CancelImport](/docs/api/cancel-import/) can stop an import before graph publication.
+
+For a multipart upload, use the returned part URLs and `partSizeBytes`. Send each missing part to its listed URL and call [CompleteImportFileUpload](/docs/api/complete-import-file-upload/) before starting the job. If URLs expire, [StartImportFileUpload](/docs/api/start-import-file-upload/) returns fresh URLs for the missing parts.
+
+## Read from your S3 bucket
+
+1. Call [GetImportConnector](/docs/api/get-import-connector/) for your organization. Create an IAM role in your AWS account using the returned trust policy. Require its external ID and trust the returned principal ARN.
+2. Adapt its read policy to allow listing the intended bucket prefix and fetching objects under it. Place only the intended data files under that prefix. The importer lists the prefix at job start.
+3. Call [TestImportSource](/docs/api/test-import-source/) with `organizationId` and `s3Source`. The source contains `roleArn`, `bucket`, and the chosen `prefix`. Set `region` when the bucket is in another region. Check `accessible` and the sample keys before proceeding.
+4. Call [CreateImport](/docs/api/create-import/) with the graph IDs, `source: { s3: s3Source }`, and `format` set to `csv` or `parquet`. Start the job with [StartImport](/docs/api/start-import/) and check its status as above.
+
+Use one format per import. For Parquet, use the file schema to carry columns and property types. For CSV, the header can declare property types and graph roles such as `:START_ID`, `:END_ID`, and `:TYPE` for relationship files. See [CreateImport](/docs/api/create-import/) for file mappings and format options.

@@ -1,0 +1,22 @@
+---
+title: Local clustering coefficient
+description: CALL lcc writes how tightly each node's neighbours are connected.
+---
+
+`CALL lcc` writes a float on `writeProperty`. The value is the share of possible edges among that node's neighbours that exist, from 0 to 1. A node with fewer than two neighbours is `0`. Direction is ignored: a relationship joins its two ends either way it points.
+
+The shared job rules are on [Algorithms](/docs/cypher/algorithms).
+
+```cypher
+CALL lcc({ writeProperty: 'clustering', edgeType: 'FOLLOWS' })
+```
+
+| Argument | Required | Meaning |
+| --- | --- | --- |
+| `writeProperty` | yes | Property that receives the float. |
+| `edgeType` | no | One relationship type. Omit it to use every type. |
+| `undirected` | no | The algorithm is defined on an undirected neighbourhood. Omit this, or set it to `true`. `false` is refused. |
+
+`summary.triangleCount` is how many distinct triangles the run found. There is no `iterations` argument.
+
+The call is refused on a graph of more than 250,000,000 nodes.

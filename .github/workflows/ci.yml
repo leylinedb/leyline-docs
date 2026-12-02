@@ -1,0 +1,49 @@
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      # This repository is public: nothing tracked may name a private
+      # organization, registry or repository.
+      - name: Check for private references
+        run: npm run check:public
+
+      # A release pull request replaces the reference as a set. Passes with
+      # a notice when the checkout has none yet, and then nothing is built.
+      - name: Check the API reference
+        id: reference
+        run: node scripts/check-reference.mjs --if-present
+
+      - name: Typecheck
+        run: npm run types:check
+
+      - name: Build
+        if: steps.reference.outputs.present == 'true'
+        run: npm run build
+
+      - name: Explain the skipped build
+        if: steps.reference.outputs.present != 'true'
+        run: echo "::warning::No API reference in this checkout, so the site was not built. The first release pull request adds api/ and public/docs/api/."

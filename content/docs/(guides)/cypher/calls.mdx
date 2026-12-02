@@ -1,0 +1,15 @@
+---
+title: Calls
+description: CALL is one invocation. Leyline runs full-text search and five graph algorithms.
+---
+
+`CALL` is the procedure invocation and nothing after it. `YIELD`, a following `MATCH`, and a following `RETURN` are refused.
+
+Leyline has no `CALL db.*` catalog, no user-defined procedures, and no user-defined functions. The procedure name is case-insensitive. Argument names keep the case written here.
+
+| Call | Where it runs | Detail |
+| --- | --- | --- |
+| `fulltext.search` | [ExecuteQuery](/docs/api/execute-query/), in the request | [Full-text search](/docs/cypher/full-text) |
+| `pagerank`, `wcc`, `cdlp`, `label_propagation`, `bfs`, `lcc` | [CreateQueryJob](/docs/api/create-query-job/) | [Algorithms](/docs/cypher/algorithms) |
+
+An algorithm call sent to ExecuteQuery is refused. The error tells you to submit it as a query job. Full-text search is the other way round: it runs in the request, and it is not a query job.

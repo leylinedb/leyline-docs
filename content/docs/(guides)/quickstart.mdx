@@ -1,0 +1,89 @@
+---
+title: Quickstart
+description: Create a graph, write a small fixture, and read it back with the TypeScript SDK.
+---
+
+Create a disposable graph in a test organization with `@leylinedb/client@{{sdk.ts.version}}` and API release `{{api.version}}`. Use Node.js 22 or later. The same calls are in the [Python SDK](/docs/sdk/python/) (`leylinedb` on PyPI) and the [Rust SDK](/docs/sdk/rust/) (`leylinedb` on crates.io).
+
+## Set up the organization and key
+
+1. [Sign up](https://console.leylinedb.com/signup) or [sign in](https://console.leylinedb.com/signin). Create a test organization or select one where you can manage API keys and role bindings. Copy its organization ID.
+2. Create a dedicated service account and an API key for it. Save the secret when shown. Grant the service account `graphCreator` at organization scope. Creating a graph grants the caller `graphAdmin` on that graph. See [Manage access](/docs/operations/access/).
+3. Install the SDK in an empty directory. The package is public on npm, so installing it needs no token. The Leyline API key authenticates graph calls.
+
+```sh
+npm install @leylinedb/client@{{sdk.ts.version}}
+export LEYLINE_ORGANIZATION_ID='YOUR_ORGANIZATION_ID'
+read -rsp 'Leyline API key: ' LEYLINE_TOKEN
+export LEYLINE_TOKEN
+```
+
+## Create, write, and read
+
+Save this as `quickstart.mts`. The SDK uses `https://api.leylinedb.com` and supplies bearer authentication, `Leyline-Version: {{api.version}}`, and the required `x-amz-content-sha256` digest. The [HTTP guide](/docs/sdk/http/) covers requests sent without an SDK.
+
+```ts
+import { randomUUID } from 'node:crypto';
+import { setTimeout as delay } from 'node:timers/promises';
+import { LeylineClient } from '@leylinedb/client';
+
+const organizationId = process.env.LEYLINE_ORGANIZATION_ID;
+const token = process.env.LEYLINE_TOKEN;
+if (!organizationId || !token) {
+  throw new Error('Set LEYLINE_ORGANIZATION_ID and LEYLINE_TOKEN.');
+}
+
+const client = new LeylineClient({ token });
+const { graph } = await client.createGraph({
+  organizationId,
+  name: `quickstart-${randomUUID()}`,
+});
+const target = { organizationId, graphId: graph.id };
+console.log('Graph ID', graph.id);
+
+const accepted = await client.executeQuery({
+  ...target,
+  query: 'CREATE (a:Person {key: $from})-[:FOLLOWS]->(b:Person {key: $to})',
+  parameters: { from: { string: 'ada' }, to: { string: 'grace' } },
+  clientToken: randomUUID(),
+});
+
+let generation = accepted.generation;
+if (accepted.executionMode === 'queued') {
+  const { writeId } = accepted;
+  if (!writeId) throw new Error('Queued write is missing its ID.');
+  console.log('Write ID', writeId);
+
+  const deadline = Date.now() + 60_000;
+  let waitMs = 500;
+  for (;;) {
+    const { write } = await client.getWrite({ ...target, writeId });
+    if (write.status === 'rejected') {
+      throw new Error(`Write rejected: ${write.rejectionReason}`);
+    }
+    if (write.status === 'succeeded' && write.generation !== undefined) {
+      generation = write.generation;
+      break;
+    }
+    if (Date.now() >= deadline) {
+      throw new Error(`Write still unresolved. Check GetWrite for ${writeId}.`);
+    }
+    await delay(waitMs);
+    waitMs = Math.min(waitMs * 2, 4000);
+  }
+}
+
+if (generation === undefined) throw new Error('The write did not return a generation.');
+
+const result = await client.executeQuery({
+  ...target,
+  query: 'MATCH (a:Person {key: $key})-[:FOLLOWS]->(b:Person) RETURN a.key AS source, b.key AS target LIMIT 5',
+  parameters: { key: { string: 'ada' } },
+  readView: { atLeastGeneration: generation },
+});
+console.log(result.columns, result.rows);
+```
+
+Run `node --experimental-strip-types quickstart.mts`. Expect columns `source` and `target` and one row with `ada` and `grace`. The generation bound makes the read include the completed write.
+
+When finished, delete the disposable graph in the console or use [DeleteGraph](/docs/api/delete-graph/). Revoke the tutorial key if you no longer need it.

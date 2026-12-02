@@ -1,0 +1,32 @@
+---
+title: PageRank
+description: CALL pagerank writes a float rank on each node.
+---
+
+`CALL pagerank` writes each node's PageRank as a float on `writeProperty`. The rank uses the usual formulation: a fixed damping factor, a uniform chance of jumping to any node, and the score of a node with no outgoing relationship spread evenly instead of dropped. The job runs that update for `iterations` rounds, or fewer when the ranks have settled.
+
+The shared job rules, including how to read the property back, are on [Algorithms](/docs/cypher/algorithms).
+
+```cypher
+CALL pagerank({
+  writeProperty: 'rank',
+  edgeType: 'FOLLOWS',
+  iterations: 20,
+  damping: 0.85,
+  tolerance: 0.0001,
+  undirected: false
+})
+```
+
+| Argument | Required | Meaning |
+| --- | --- | --- |
+| `writeProperty` | yes | Property that receives the float. |
+| `edgeType` | no | One relationship type. Omit it to follow every type. |
+| `iterations` | no | Integer from 1 to 50. The default is 20. |
+| `damping` | no | Float from 0 up to, and not including, 1. The default is 0.85. Each round keeps this share of the score that arrived along relationships and spreads the rest evenly. |
+| `tolerance` | no | Float from 0 up to, and not including, 1. The default is 0.0001. The run stops early when the total absolute change in a round falls below it. `0` runs every requested iteration. |
+| `undirected` | no | Boolean. The default is false, which follows each relationship in its stored direction. `true` follows it both ways. |
+
+`summary.completedIterations` is how many rounds finished. It can be lower than `iterations` when the tolerance stops the run.
+
+An argument this call does not accept is refused, and the error lists `writeProperty`, `edgeType`, `iterations`, `damping`, `tolerance` and `undirected`.

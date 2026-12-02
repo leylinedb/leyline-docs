@@ -1,0 +1,413 @@
+@import 'tailwindcss';
+@import 'tw-animate-css';
+/* The brand's pair (leyline/brand/README.md, "Type"), self-hosted as the
+   console does: Inter for the interface, JetBrains Mono for everything
+   stored verbatim (ids, paths, code, figures). Weight axis only. */
+@import '@fontsource-variable/inter/wght.css';
+@import '@fontsource-variable/jetbrains-mono/wght.css';
+@import '@fontsource-variable/outfit/wght.css';
+@import 'fumadocs-ui/css/neutral.css';
+@import 'fumadocs-ui/css/preset.css';
+
+/* The brand's surfaces and colours, as the console carries them
+   (leyline/brand/README.md, November 2026), in light and dark. The Leyline
+   mark and font families carry continuity with the public site.
+
+   Ink and paper: near-black and flat in dark, a white sheet in light, with no
+   hue in either, so none of the three brand colours is echoed by the page.
+
+   Pink acts: focus, selection, the primary button; a fill or a line, never
+   text on a light ground. Yellow is on: the page you are on, the selected
+   tab, the field a link points at. `--on` is its ink: yellow on dark, plain
+   ink on light, where `--on-fill` paints the yellow behind it. Cobalt is the
+   first colour for data and is never text. Hover is plain ink; a link answers
+   it with a pink line. Red marks failure.
+
+   Two vocabularies read these: Fumadocs' --color-fd-* (its own chrome:
+   sidebar, search, page frame) and shadcn's token set (the components in
+   src/components/ui, set up as leyline-console's are). Both are mapped
+   below from the same few colours, so the frame and the furniture agree.
+
+   HTTP methods retain their conventional semantic colors. */
+:root, .dark {
+  /* Ink. Frame, page and code sit a small step apart; hairlines carry the
+     structure. Prose is a step softer than headings so a long page of white
+     on near-black does not glare. */
+  --chrome: oklch(0.125 0 0);
+  --ley-void: oklch(0.155 0 0);
+  --ley-slab: oklch(0.185 0 0);
+  --ley-slab-2: oklch(0.25 0 0);
+  --ley-ink: oklch(0.94 0 0);
+  --ley-ink-mid: oklch(0.86 0 0);
+  /* Secondary labels remain readable without competing with explanations. */
+  --ley-ink-dim: oklch(0.72 0 0);
+  --ley-line: color-mix(in oklab, var(--ley-ink) 15%, var(--ley-void));
+  --ley-line-hi: color-mix(in oklab, var(--ley-ink) 25%, var(--ley-void));
+  --ley-hot: #ff3d9a;
+  --ley-cool: #4d6bff;
+  --ley-live: #f0b429;
+  --on: var(--ley-live);
+  --on-fill: var(--plate);
+  --on-edge: var(--border);
+
+  /* The old system stacks are the fallbacks, so a font that fails to load
+     degrades to the docs as they were rather than to Times. */
+  --ley-mono: 'JetBrains Mono Variable', ui-monospace, 'SF Mono', SFMono-Regular, Menlo, Consolas, monospace;
+  --ley-sans: 'Inter Variable', Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --ley-brand: 'Outfit Variable', var(--ley-sans);
+  /* The plate is translucent ink, so it lifts whatever it rests on. What
+     opens over the live page (menus, popovers, tooltips) is darker than the
+     page and held by a stronger ring; what opens over a scrim (search, the
+     explorer sheet) is raised above the dimmed page. */
+  --plate: color-mix(in oklab, var(--ley-ink) 11%, transparent);
+  --plate-popup: oklch(0.1 0 0);
+  --dialog: oklch(0.225 0 0);
+  --popup-ring: color-mix(in oklab, var(--ley-ink) 22%, transparent);
+  --scrim: oklch(0 0 0 / 50%);
+
+  /* Fumadocs */
+  --color-fd-background: var(--ley-void);
+  --color-fd-card: var(--ley-slab);
+  --color-fd-popover: var(--dialog);
+  --color-fd-popover-foreground: var(--ley-ink);
+  --color-fd-secondary: var(--ley-slab-2);
+  --color-fd-secondary-foreground: var(--ley-ink);
+  --color-fd-muted: var(--ley-slab-2);
+  --color-fd-border: var(--ley-line);
+  --color-fd-foreground: var(--ley-ink);
+  --color-fd-muted-foreground: var(--ley-ink-mid);
+  /* Fumadocs paints what is current in its primary: that is "on". */
+  --color-fd-primary: var(--on);
+  --color-fd-primary-foreground: var(--ley-void);
+  --color-fd-accent: var(--plate);
+  /* What Fumadocs' controls turn to under the pointer: plain ink. */
+  --color-fd-accent-foreground: var(--ley-ink);
+  --color-fd-ring: var(--ley-hot);
+  --color-fd-overlay: var(--scrim);
+
+  /* shadcn */
+  --radius: 0.65rem;
+  --background: var(--ley-void);
+  --foreground: var(--ley-ink);
+  --card: var(--ley-slab);
+  --card-foreground: var(--ley-ink);
+  --popover: var(--plate-popup);
+  --popover-foreground: var(--ley-ink);
+  --primary: var(--ley-hot);
+  --primary-foreground: #1a0410;
+  --secondary: var(--ley-slab-2);
+  --secondary-foreground: var(--ley-ink);
+  --muted: var(--ley-slab-2);
+  --muted-foreground: var(--ley-ink-mid);
+  --accent: var(--ley-slab-2);
+  --accent-foreground: var(--ley-ink);
+  --destructive: #f87171;
+  --border: var(--ley-line-hi);
+  --input: var(--ley-line-hi);
+  --ring: var(--ley-hot);
+  --sidebar: var(--chrome);
+  --sidebar-foreground: var(--ley-ink);
+  --sidebar-primary: var(--ley-hot);
+  --sidebar-primary-foreground: #1a0410;
+  --sidebar-accent: var(--plate);
+  --sidebar-accent-foreground: var(--ley-ink);
+  --sidebar-border: var(--ley-line-hi);
+  --sidebar-ring: var(--ley-hot);
+
+  /* Shared component aliases for focus, data and what is on. */
+  --hot: var(--ley-hot);
+  --cool: var(--ley-cool);
+  --live: var(--ley-live);
+  /* Text one step quieter than muted: types, limits, small labels. */
+  --faint: var(--ley-ink-dim);
+  --success: #41c48f;
+
+  /* HTTP methods, one colour each in the scheme API docs readers already
+     know: GET green, POST blue, PUT amber, PATCH violet, DELETE red. Each
+     is lifted for small bold text on the dark ground (all above 6:1), and
+     DELETE is a red, not the brand pink. A deliberate exception to the
+     brand's grammar: PUT's amber does not mean "on" and POST's blue is not
+     the brand's cobalt; the convention is worth more to a reader of API
+     docs. */
+  --method-get: #41c48f;
+  --method-post: #60a5fa;
+  --method-put: #f0b429;
+  --method-patch: #a78bfa;
+  --method-delete: #f87171;
+
+}
+
+/* Paper: the same roles on a white sheet. The brand colours keep their one
+   value; yellow and pink are painted, with ink on top. */
+:root.light {
+  --chrome: #f4f5f6;
+  --ley-void: #ffffff;
+  --ley-slab: #f4f5f6;
+  --ley-slab-2: #e8eaed;
+  --ley-line: #e1e4e8;
+  --ley-line-hi: #b1b3b7;
+  --ley-ink: #1a1a1c;
+  --ley-ink-mid: #45474d;
+  --ley-ink-dim: #666970;
+  --on: var(--ley-ink);
+  --on-fill: #fbedc7;
+  --on-edge: color-mix(in oklab, var(--ley-live) 70%, transparent);
+  --plate: color-mix(in oklab, var(--ley-ink) 8%, transparent);
+  --plate-popup: #ffffff;
+  --dialog: #ffffff;
+  --popup-ring: color-mix(in oklab, var(--ley-ink) 10%, transparent);
+  --scrim: oklch(0 0 0 / 10%);
+  --success: #21694a;
+  --destructive: #b32635;
+  --method-get: #21694a;
+  --method-post: #275ca1;
+  --method-put: #855b08;
+  --method-patch: #6b44a6;
+  --method-delete: #b32635;
+}
+
+@theme inline {
+  --font-sans: var(--ley-sans);
+  --font-mono: var(--ley-mono);
+  --font-brand: var(--ley-brand);
+  --color-chrome: var(--chrome);
+  --color-plate: var(--plate);
+  --color-plate-popup: var(--plate-popup);
+  --color-dialog: var(--dialog);
+  --color-scrim: var(--scrim);
+  --color-on: var(--on);
+  --color-on-fill: var(--on-fill);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  --color-hot: var(--hot);
+  --color-cool: var(--cool);
+  --color-live: var(--live);
+  --color-faint: var(--faint);
+  --color-success: var(--success);
+  --color-method-get: var(--method-get);
+  --color-method-post: var(--method-post);
+  --color-method-put: var(--method-put);
+  --color-method-patch: var(--method-patch);
+  --color-method-delete: var(--method-delete);
+
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+}
+
+/* A link to a type, a field or an operation. Cobalt is never text, so a link
+   is ink on a quiet line and answers the pointer with a pink one. */
+@utility ref-link {
+  color: var(--foreground);
+  text-decoration-line: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+  text-decoration-color: color-mix(in srgb, var(--ley-ink) 35%, transparent);
+
+  &:is(:hover, :focus-visible) {
+    text-decoration-color: var(--ley-hot);
+    text-decoration-thickness: 2px;
+  }
+}
+
+@layer base {
+  html {
+    scrollbar-color: var(--ley-line-hi) transparent;
+    caret-color: var(--ley-hot);
+  }
+  body {
+    background: var(--ley-void);
+    color: var(--ley-ink);
+    font-family: var(--ley-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+  code,
+  pre,
+  kbd {
+    font-family: var(--ley-mono);
+  }
+  ::selection {
+    background: var(--ley-hot);
+    color: #1a0410;
+  }
+  :focus-visible {
+    outline: 2px solid var(--ley-hot);
+    outline-offset: 2px;
+  }
+  /* Tailwind v4 dropped the pointer cursor from buttons. */
+  button:not(:disabled),
+  [role='button']:not(:disabled):not([aria-disabled='true']) {
+    cursor: pointer;
+  }
+}
+
+/* The console workbench: a dark frame, an inset reading surface, pinned
+   header and status bar. Below md the explorer is a sheet. */
+body { background: var(--chrome); }
+.docs-work-content {
+  display: grid;
+  grid-template: 'toc-popover toc' auto 'main toc' 1fr / minmax(0, 1fr) auto;
+  --fd-docs-height: 100dvh;
+  --fd-docs-row-1: 3.5rem;
+  --fd-docs-row-2: 3.5rem;
+  --fd-docs-row-3: 6rem;
+  --api-sticky-top: 3rem;
+}
+.docs-work-content:has(#nd-toc-popover) { --api-sticky-top: calc(3rem + 2.5rem + 1px); }
+@media (min-width: 768px) {
+  .docs-work-content { --api-sticky-top: 3.5rem; }
+  .docs-work-content:has(#nd-toc-popover) { --api-sticky-top: calc(3.5rem + 2.5rem + 1px); }
+}
+@media (min-width: 1280px) {
+  .docs-work-content:has(#nd-toc-popover) { --api-sticky-top: 3.5rem; }
+}
+.docs-work-content #nd-page { padding: 1.5rem; max-width: 72rem; }
+.docs-work-content #nd-page:not([data-full='true']) { max-width: 56rem; }
+.docs-work-content #nd-page.api-page { max-width: 68rem; padding: clamp(1.25rem, 2vw, 2.5rem); }
+.docs-work-content .api-page > h1 { font-size: clamp(1.625rem, 2vw, 2.125rem); line-height: 1.35; letter-spacing: -0.025em; text-wrap: initial; }
+.docs-work-content .api-page > p { font-size: 1.0625rem; line-height: 1.65; max-width: 70ch; }
+.docs-work-content:has(.api-page) { container-type: inline-size; }
+.docs-work-content #nd-toc { width: 14rem; padding-top: 1.5rem; }
+.api-page .api-introduction { max-width: 85ch; }
+.api-page .api-introduction :is(h2, h3) { margin-top: 1.75rem; margin-bottom: 0.75rem; scroll-margin-top: 7rem; }
+.api-page .api-introduction :is(p, ul, ol) { margin-block: 0.75rem; }
+.api-page .api-introduction :is(ul, ol) { padding-inline-start: 1.25rem; }
+.api-page .api-introduction li + li { margin-top: 0.375rem; }
+html[data-docs-resizing] { cursor: col-resize; user-select: none; }
+html[data-docs-resizing] :is([data-slot='sidebar-gap'], [data-slot='sidebar-container']) { transition: none; }
+.api-operation { min-width: 0; margin-top: 1.5rem; }
+.api-operation [id] { scroll-margin-top: calc(var(--api-sticky-top) + 4rem); }
+.api-examples { min-width: 0; }
+.api-example-content { display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; gap: 1.25rem; }
+.api-section-controls { display: flex; position: sticky; top: var(--api-sticky-top); z-index: 15; gap: 1.5rem; overflow-x: auto; border-bottom: 1px solid var(--border); margin-top: 1.5rem; padding-top: 0.25rem; background: var(--background); }
+.api-section-controls button { padding: 0.75rem 0; border-bottom: 2px solid transparent; color: var(--faint); font-size: 0.875rem; white-space: nowrap; }
+.api-section-controls [aria-pressed='true'] { border-color: var(--live); color: var(--foreground); }
+[data-api-section][hidden] { margin: 0 !important; padding: 0 !important; border: 0 !important; }
+/* Apply the active section before React loads, then let hidden-until-found own disclosure. */
+html:not([data-docs-layout-ready='true']) .api-operation [data-api-section] { display: none; }
+html[data-docs-section='request']:not([data-docs-layout-ready='true']) [data-api-section='request'],
+html[data-docs-section='response']:not([data-docs-layout-ready='true']) [data-api-section='response'],
+html[data-docs-section='errors']:not([data-docs-layout-ready='true']) [data-api-section='errors'],
+html[data-docs-section='examples']:not([data-docs-layout-ready='true']) [data-api-section='examples'],
+html[data-docs-section='code']:not([data-docs-layout-ready='true']) [data-api-section='code'] { display: block; }
+.api-endpoint { display: flex; align-items: flex-start; gap: 0.875rem; padding: 1rem 0; border-block: 1px solid var(--border); }
+.api-path { min-width: 0; font-size: 0.8125rem; line-height: 1.75rem; color: var(--muted-foreground); }
+.api-path-segment { display: inline-block; max-width: 100%; vertical-align: top; overflow-wrap: anywhere; }
+.api-field { min-width: 0; padding: 1.5rem 0; border-bottom: 1px solid var(--border); }
+.api-field-heading { display: flex; align-items: baseline; gap: 0.75rem; min-width: 0; }
+.api-field-heading > code { min-width: 0; font-size: 0.9375rem; line-height: 1.5rem; }
+.api-requirement { flex-shrink: 0; color: var(--faint); font-size: 0.8125rem; }
+.api-field-type { display: flex; flex-wrap: wrap; align-items: center; gap: 0.375rem; margin: 0.375rem 0 0.625rem; }
+.api-field-notes:not(:empty) { margin-bottom: 0.625rem; }
+.api-field-prose { max-width: 70ch; }
+.api-group-heading { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.75rem; padding: 0 0 0.8125rem; border-bottom: 1px solid var(--border); }
+.api-group-heading h3 { font-size: 0.875rem; font-weight: 600; color: var(--foreground); }
+.api-field-group + .api-field-group { margin-top: 1.75rem; }
+.api-field, .api-group-heading, .api-endpoint { border-color: var(--ley-line); }
+.api-nested-fields { padding-left: 1.25rem; border-left: 1px solid var(--border); margin: 0.5rem 0 0 0.5rem; }
+.api-nested-fields .api-field { padding-block: 1rem; border-bottom: 0; }
+.api-page .shiki, .api-page .shiki span { color: var(--shiki-light); }
+.dark .api-page .shiki, .dark .api-page .shiki span { color: var(--shiki-dark); }
+.api-page .shiki { font-size: 0.875rem; line-height: 1.75; }
+.docs-work-content .api-page .prose { font-size: 1rem; }
+.api-page .prose :is(p, li) { line-height: 1.7; }
+@media (max-width: 767px) {
+  .api-field-heading > code { font-size: 0.875rem; }
+  .api-section-controls { gap: 1rem !important; }
+  .api-path { font-size: 0.75rem; }
+}
+.docs-work-content #nd-toc-placeholder { display: none; }
+.docs-work-content .prose { font-size: 0.875rem; color: var(--muted-foreground); }
+[data-docs-header] ol { flex-wrap: nowrap; }
+[data-docs-header] li:last-child { min-width: 0; }
+[data-docs-header] li:last-child > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+[data-docs-nav]:focus-visible { outline: none; box-shadow: none; color: var(--foreground); }
+@media (min-width: 768px) {
+  /* The head script applies the stored preference before React hydrates.
+     These values match the hydrated collapsed state, so it never slides
+     shut from an expanded first paint. The peek class can still overlay it. */
+  html[data-docs-explorer='closed'] [data-slot='sidebar'][data-state] [data-slot='sidebar-gap'] { width: 0; }
+  html[data-docs-explorer='closed'] [data-slot='sidebar'][data-state] [data-slot='sidebar-container'] { left: calc(var(--sidebar-width) * -1); }
+  html[data-docs-explorer='closed'] .docs-work-panel { margin-left: 0.5rem; }
+  html[data-docs-explorer='closed'] [data-docs-header] [data-search] { display: inline-flex; }
+  body::before, body::after { content: ''; position: fixed; inset-inline: 0; height: 8px; background: var(--chrome); z-index: 20; pointer-events: none; }
+  body::before { top: 0; }
+  body::after { bottom: 0; }
+}
+
+/* Guide tables and code use the same card ground as API reference panels. */
+.prose :where(figure[data-rehype-pretty-code-figure], table) {
+  background: var(--card);
+}
+
+/* ── Prose ───────────────────────────────────────────────────────────
+   The guides' Markdown, and the model's own prose on reference pages, are
+   set by Fumadocs' typography plugin. These tune it for a dark page. */
+.prose h2:not(:where(.not-prose, .not-prose *)) {
+  letter-spacing: -0.02em;
+}
+.prose h3:not(:where(.not-prose, .not-prose *)) {
+  letter-spacing: -0.01em;
+}
+/* 1.75 on a 16px body opens every paragraph into separate lines. */
+.prose :where(p, li):not(:where(.not-prose, .not-prose *)) {
+  line-height: 1.65;
+  max-width: 75ch;
+}
+.prose :where(table) {
+  font-variant-numeric: tabular-nums;
+}
+.prose :where(td, th) {
+  line-height: 1.5;
+}
+/* Links in prose: a quiet hairline rather than a heavy rule, so a paragraph
+   dense with operation names still reads as text; a pink line under the
+   pointer. */
+.prose a:not(:where(.not-prose, h1, h2, h3, h4, h5, h6) a) {
+  text-decoration-line: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+  text-decoration-color: color-mix(in srgb, var(--ley-ink) 35%, transparent);
+  transition:
+    text-decoration-color 100ms ease,
+    color 100ms ease;
+}
+.prose a:not(:where(.not-prose, h1, h2, h3, h4, h5, h6) a):hover {
+  color: var(--ley-ink);
+  text-decoration-color: var(--ley-hot);
+  text-decoration-thickness: 2px;
+}
+/* A heading is its own anchor link; it answers the pointer like any link. */
+.prose :is(h1, h2, h3, h4, h5, h6) a:hover {
+  text-decoration-line: underline;
+  text-decoration-color: var(--ley-hot);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}

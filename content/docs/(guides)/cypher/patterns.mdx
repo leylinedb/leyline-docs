@@ -1,0 +1,90 @@
+---
+title: Patterns
+description: Node and relationship patterns Leyline matches, including variable-length walks and shortestPath.
+---
+
+A pattern names the nodes and relationships a `MATCH` binds. Labels, directions and property maps are filters on that pattern. Anything the pattern does not constrain is free.
+
+```cypher
+MATCH (a:Person {key: 'alice'})-[r:FOLLOWS]->(b)
+RETURN a.key, r, b.key
+```
+
+## Nodes
+
+```cypher
+(a)
+(a:Person)
+(a:Person:Customer {key: 'alice', city: 'paris'})
+```
+
+A name is an ASCII letter or underscore, then letters, digits and underscores. `:Person:Customer` requires both labels. The order you write them does not matter, and a repeated label is one label. A node may carry up to 64 labels. Each label is an identifier of 1 to 256 bytes and cannot contain a NUL.
+
+`{key: 'alice'}` is an equality filter on the properties you list. In a `MATCH` those values are literals or parameters. The same map on `CREATE` and `MERGE` is the value to write. See [Writes](/docs/cypher/writes).
+
+The property `key` is the node's identity. Read it with `a.key`.
+
+## Relationships
+
+```cypher
+(a)-[r:FOLLOWS]->(b)
+(a)<-[r:FOLLOWS]-(b)
+(a)-[r:FOLLOWS]-(b)
+(a)-[r]->(b)
+(a)-[]->(b)
+```
+
+`->` follows an outgoing relationship, `<-` an incoming one, and a pair of dashes matches either direction. One relationship has one type. Omit the type, `-[r]->` or `-[]->`, to match every type.
+
+`{since: 2020}` on a fixed-length relationship is an equality filter in `MATCH` and a property write in `CREATE`. Names that start with `__` are reserved.
+
+## Variable-length walks
+
+```cypher
+MATCH (a {key: 'alice'})-[:FOLLOWS*1..3]->(b)
+RETURN b.key
+```
+
+The bounds are `*`, `*n`, `*n..m`, `*..m` and `*n..`. The lower bound defaults to 1 and the upper bound defaults to 10,000. `*n` means exactly `n` hops. `*0` and `*0..` are refused. A number above 10,000 is refused. An inverted range such as `*3..1` is refused.
+
+The walk returns one row per distinct endpoint, at the first time that node is reached. It does not return one row per path. Two routes from `a` to the same `b` are one row.
+
+A variable-length relationship does not take an inline property map. Put the predicate in `WHERE`, and only against a relationship you bound with a fixed hop. `DELETE` of a variable-length relationship whose upper bound is greater than 1 is refused, because that binding is one walk per endpoint and cannot name every walk. Match the relationships with a fixed hop. `*1` is one relationship and can be deleted.
+
+## shortestPath
+
+```cypher
+MATCH p = shortestPath((a {key: 'alice'})-[:FOLLOWS*]->(b {key: 'carol'}))
+RETURN length(p)
+```
+
+`shortestPath` takes one relationship pattern. It returns one walk per pair of endpoints. `allShortestPaths` is refused.
+
+Name a path with `p =` in front of the pattern. `length(p)`, `nodes(p)` and `relationships(p)` read that walk in the same `MATCH`. They are not available on a column passed through `WITH`. `nodes` returns the keys along the walk. `relationships` returns the relationship types, not relationship objects. `type(r)` reads one relationship, not a path.
+
+Returning the path itself yields a list of relationship objects, in walk order. The shape is on [Values](/docs/cypher/values).
+
+## Branches
+
+A comma continues the pattern from the first variable of the `MATCH`.
+
+```cypher
+MATCH (a {key: 'alice'})-[:FOLLOWS]->(b), (a)-[:LIVES_IN]->(city)
+RETURN b.key, city.key
+```
+
+The branch has to start at that first variable, and it has to contain a relationship. A branch that starts at a later variable is refused. A row survives when every branch matches.
+
+## OPTIONAL MATCH
+
+```cypher
+MATCH (a {key: 'alice'})-[:FOLLOWS]->(b)
+OPTIONAL MATCH (a)-[:LIVES_IN]->(city)
+RETURN b.key, city.key
+```
+
+`OPTIONAL MATCH` hangs off the first variable as well, and it comes after any comma branches. When the optional part does not match, its new names are null and the row is kept.
+
+A `WHERE` on the `OPTIONAL MATCH` filters that expansion. Write it as comparisons, `IN`, or `IS NULL` on names the optional part introduced. A predicate on an outer name belongs in the main `WHERE`: there it drops the row, which is a different question. A predicate Leyline cannot keep on the optional part is refused.
+
+`shortestPath` and a named path are refused inside `OPTIONAL MATCH` and inside a comma branch. Use them on the main pattern.

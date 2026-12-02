@@ -1,0 +1,25 @@
+---
+title: Label propagation
+description: CALL cdlp writes an integer community label. label_propagation is the same algorithm.
+---
+
+`CALL cdlp` writes an integer community label on `writeProperty`. `CALL label_propagation` is the same algorithm. It is not Louvain.
+
+Each round, every node takes the label most common among its neighbours. Its own current label counts as one vote, so a pair of nodes joined by one relationship does not swap labels forever. A tie breaks toward the smaller label, so the result does not depend on visit order. Relationships count in both directions.
+
+The job stops when a round changes nothing, or when `iterations` is exhausted. The shared job rules are on [Algorithms](/docs/cypher/algorithms).
+
+```cypher
+CALL cdlp({ writeProperty: 'community', iterations: 20, edgeType: 'FOLLOWS' })
+```
+
+| Argument | Required | Meaning |
+| --- | --- | --- |
+| `writeProperty` | yes | Property that receives the integer label. |
+| `edgeType` | no | One relationship type. Omit it to use every type. |
+| `iterations` | no | Integer from 1 to 50. The default is 20. |
+| `undirected` | no | The algorithm is defined on an undirected neighbourhood. Omit this, or set it to `true`. `false` is refused. |
+
+`summary.completedIterations` is how many rounds finished before the labels settled or the iteration limit was hit.
+
+`label_propagation` is refused on a graph of more than 20,000,000 nodes. The error tells you to call `cdlp`. Above 4,294,967,295 nodes, `cdlp` is refused too.

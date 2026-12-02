@@ -1,0 +1,89 @@
+---
+title: Writes
+description: CREATE, MERGE, SET, REMOVE and DELETE, and the key that identifies a node.
+---
+
+A write is its own statement. `RETURN` after `CREATE`, `MERGE`, `SET`, `REMOVE` or `DELETE` is refused. Read the graph with a following [ExecuteQuery](/docs/api/execute-query/).
+
+Send writes to that same operation. A write needs a `clientToken`. Retry the same token and the same body. A committed retry returns the original generation and does not run the statement again. The wait, the queued mode and the size limits are on the operation page.
+
+Pattern properties on a write are literals, lists of literals, or parameters. An expression that reads another property belongs on `MATCH … SET`, which has a row to read.
+
+## Identity
+
+Every node has a `key` string, and that key is the only public identity. Internal ids never leave the service.
+
+```cypher
+CREATE (a:Person {key: 'alice', city: 'paris'})
+```
+
+`CREATE` and `MERGE` require `{key: '...'}` on every node, unless the graph derives keys from a declared layout. On that kind of graph, set the layout properties and omit `key`. The error names them.
+
+`CREATE` upserts. The same key writes the same node: labels in the pattern are added, and properties in the pattern are set. A second `CREATE` does not insert a duplicate.
+
+`SET a.key = 'alice-2'` renames the node. `REMOVE a.key` is refused. Delete the node, or rename it.
+
+## CREATE
+
+```cypher
+CREATE (a:Person {key: 'alice'})-[:FOLLOWS {since: 2020}]->(b:Person {key: 'bob'})
+```
+
+Each relationship is one hop, has one type, and has a direction. An undirected pattern is refused. A variable-length pattern is refused. An edge with no type is refused.
+
+Labels in the pattern are added. They do not replace labels the node already has.
+
+## MERGE
+
+```cypher
+MERGE (a:Person {key: 'alice'})-[:FOLLOWS]->(b:Person {key: 'bob'})
+ON CREATE SET a.city = 'paris', b.city = 'lyon'
+ON MATCH SET a.seen = $seen
+```
+
+`MERGE` matches when every node key already exists and every relationship in the pattern is already present. `ON CREATE SET` runs when it does not. `ON MATCH SET` runs when it does. Each of those clauses appears at most once, in either order. Their values are literals or parameters.
+
+Without `ON CREATE` or `ON MATCH`, `MERGE` is the `CREATE` upsert.
+
+The relationship rules are the `CREATE` rules: one directed, typed hop.
+
+## SET and REMOVE
+
+```cypher
+MATCH (a {key: 'alice'})
+SET a.city = 'paris', a:Employee:Reviewer
+```
+
+`SET a.city = ...` writes a property. The value may be an expression over the matched row. `SET a:Employee` adds a label. Adding a label the node already has changes nothing. `SET` does not clear the other labels.
+
+```cypher
+MATCH (a {key: 'alice'})
+REMOVE a.city, a:Reviewer
+```
+
+`REMOVE a.city` deletes that property. It is the same write as `SET a.city = null`. `REMOVE a:Reviewer` drops that label and leaves the rest. Removing the last label leaves the node unlabeled. Removing a label the node does not have changes nothing.
+
+`SET` and `REMOVE` of a relationship property use the relationship variable:
+
+```cypher
+MATCH (a {key: 'alice'})-[r:FOLLOWS]->(b {key: 'bob'})
+SET r.since = 2021
+```
+
+`SET` does not assign a relationship type. The type is fixed when the relationship is created.
+
+## DELETE
+
+```cypher
+MATCH (a {key: 'alice'})-[r:FOLLOWS]->(b {key: 'bob'})
+DELETE r
+```
+
+```cypher
+MATCH (a {key: 'alice'})
+DETACH DELETE a
+```
+
+`DELETE` removes the named nodes and relationships. Deleting a node that still has relationships fails with `node '<key>' still has edges — delete them first (DETACH DELETE)`. `DETACH DELETE` removes those relationships and then the node. Deleting a node that is already gone is a no-op.
+
+`DELETE` of a variable-length relationship whose upper bound is greater than one hop is refused. The match binds one walk per endpoint, so the delete would leave other walks in place. Match each relationship with a fixed hop. `*1` is one relationship.

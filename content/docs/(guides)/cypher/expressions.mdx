@@ -1,0 +1,84 @@
+---
+title: Expressions
+description: Operators, CASE, lists, subqueries and scalar functions Leyline evaluates.
+---
+
+Expressions appear in `WHERE`, in `RETURN` and `WITH`, in `UNWIND`, and on the right-hand side of `SET`. A null operand produces a null result, except `coalesce` and `CASE`, which can recover from it. A missing parameter is an error. A parameter that is present and null is null.
+
+## Predicates
+
+From loosest to tightest, a predicate is `OR`, then `XOR`, then `AND`, then `NOT`, then an atom. Parentheses group either a predicate or a scalar.
+
+| Form | Meaning |
+| --- | --- |
+| `=`, `<>`, `<`, `<=`, `>`, `>=` | Compare two values. A null operand, or a missing property, makes the comparison null. Different types are unequal: `=` is false, `<>` is true, and an ordering comparison is null. |
+| `STARTS WITH`, `ENDS WITH`, `CONTAINS` | Case-sensitive string tests. A non-string is null, and the filter drops it. |
+| `IS NULL`, `IS NOT NULL` | Test a property or any scalar. Always true or false. |
+| `IN` | `var.prop IN [expr, ...]`. The list may be empty. |
+| `n:Label` | The node `n` has that label. Chain labels for a conjunction: `n:Person:Customer`. |
+| `EXISTS { pattern }` | True when the pattern matches at least once. `NOT EXISTS` is the negation. |
+| `AND`, `OR`, `XOR`, `NOT` | OpenCypher's tables. False wins `AND`, true wins `OR`, and `XOR` with a null is null. |
+
+`EXISTS` and `COUNT` take a plain pattern that starts at a variable the outer `MATCH` already bound, and that contains a relationship.
+
+```cypher
+MATCH (a:Person)
+WHERE EXISTS { (a)-[:FOLLOWS]->(b) }
+RETURN a.key, COUNT { (a)-[:FOLLOWS]->(b) } AS follows
+```
+
+The anchor is already bound, so filters go on the nodes the pattern reaches. A named path, `shortestPath`, a variable-length relationship, or a bare node inside either subquery is refused. Both are refused after `WITH`.
+
+## Scalars
+
+| Form | Meaning |
+| --- | --- |
+| `123`, `1.5`, `'paris'`, `true`, `false`, `null` | Literals. An integer that does not fit in 64 bits is a parse error. |
+| `$city` | A parameter. |
+| `a.city` | A property, or null when it is absent. `a.key` is the node's key. |
+| `-a.age` | Arithmetic negation. |
+| `+`, `-`, `*`, `/`, `%` | Integer arithmetic stays integral and wraps. Any float operand makes the result a float. `+` also concatenates two strings. |
+| `[1, a.age, $city]` | A list. A null element is stored as null. |
+| `CASE` | Searched or simple, as below. |
+
+```cypher
+MATCH (a)
+RETURN a.key,
+       CASE
+         WHEN a.age >= 18 THEN 'adult'
+         ELSE 'minor'
+       END AS band
+```
+
+`CASE a.city WHEN 'paris' THEN 1 ELSE 0 END` compares the subject with `=`. At least one `WHEN` is required. With no `ELSE`, a row that matches nothing yields null.
+
+A list is a literal or a parameter. Leyline does not index a list, slice it, or concatenate two lists with `+`.
+
+## Functions
+
+Names are case-insensitive. A null argument makes the call null, except `coalesce`, which skips nulls and returns the first value that is not null. Any other name is refused, and the error lists this set.
+
+| Function | Arguments | Result |
+| --- | --- | --- |
+| `toUpper`, `toLower` | one string | That string in upper or lower case, using Unicode case mapping. |
+| `trim` | one string | The string with leading and trailing whitespace removed. |
+| `replace` | string, from, to | `from` replaced by `to` throughout the string. |
+| `substring` | string, start, optional length | The slice, in characters, from a start index of 0. Both indexes are non-negative integers. |
+| `left`, `right` | string, count | That many characters from the start or the end. |
+| `size` | string or list | Characters in the string, or elements in the list. |
+| `abs` | number | Absolute value. An integer stays an integer. |
+| `ceil`, `floor`, `round` | number | An integer passes through. A float rounds to a float. `round` takes halfway cases away from zero. |
+| `toString` | boolean, number, or string | The decimal or literal text. A list is refused. |
+| `toInteger` | number or string | An integer. A float truncates toward zero. An unparseable string is null. |
+| `toFloat` | number or string | A float. An unparseable string is null. |
+| `coalesce` | one or more values | The first argument that is not null, or null when all are. |
+| `labels` | a node variable | Its labels, as a list of strings. An unlabeled node is an empty list. |
+| `keys` | a node or a single relationship | Its property names, sorted. `key` is not a property, and neither are names that start with `__`. |
+| `type` | a single relationship variable | The relationship type. |
+| `length` | a path variable | The number of relationships in the walk. |
+| `nodes` | a path variable | The keys along the walk, as a list of strings. |
+| `relationships` | a path variable | The relationship types along the walk, as a list of strings. |
+
+`labels`, `keys`, `type`, `length`, `nodes` and `relationships` take the variable directly. They read the `MATCH` binding, so they belong in that stage. After `WITH`, project the scalar you need, such as `labels(a) AS labels`, and use the alias.
+
+Aggregates are projection items, not functions you can nest. They are listed under [Clauses](/docs/cypher/clauses).

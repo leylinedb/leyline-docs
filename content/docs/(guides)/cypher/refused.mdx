@@ -1,0 +1,58 @@
+---
+title: What Leyline refuses
+description: Cypher constructs Leyline rejects by name, and the form to write instead.
+---
+
+A statement outside the subset fails before it reads or writes the graph. The error names what was rejected. These are the usual ones. A function that is not in the [function table](/docs/cypher/expressions#functions) fails the same way, and the message lists the functions that exist.
+
+## Left out on purpose
+
+These stay out. The importer, the index API and the write batch cover the jobs they would have done.
+
+| Construct | What to do |
+| --- | --- |
+| `LOAD CSV` | Import through [CreateImport](/docs/api/create-import/). |
+| `FOREACH` | Use [`UNWIND`](/docs/cypher/clauses#unwind). |
+| Several statements, or `BEGIN` / `COMMIT` | Send one statement. The write is the transaction. |
+| `CALL db.*` and other procedures | Use [full-text search](/docs/cypher/full-text) or an [algorithm job](/docs/cypher/algorithms). |
+| User-defined functions | Use the [built-in functions](/docs/cypher/expressions#functions). |
+| `PROFILE` | Use [`EXPLAIN`](/docs/cypher/clauses#explain). |
+| Map literals, map types, temporal types, byte arrays | Use scalars and lists. [Values](/docs/cypher/values). |
+| `=~` | Test the string with `STARTS WITH`, `ENDS WITH` or `CONTAINS`. |
+| Index and constraint DDL inside Cypher | Create indexes with [CreateIndex](/docs/api/create-index/). A query does not require one. |
+
+## Syntax the parser rejects
+
+| You write | Leyline's answer |
+| --- | --- |
+| `RETURN` after `CREATE`, `MERGE`, `SET`, `REMOVE` or `DELETE` | The write stands alone. Read it with a second request. |
+| `CALL … YIELD`, or anything after the call | The call is the whole statement. |
+| `allShortestPaths` | `shortestPath` returns one walk per pair. |
+| `*0` or `*0..` | The minimum hop count is 1. |
+| A property map on a variable-length relationship | Filter in `WHERE`, on a fixed-length relationship. |
+| `WHERE` inside a node or relationship pattern | Write `MATCH (n:Person) WHERE n.name = 'Ann'`. |
+| A second `MATCH`, or `MATCH` after `WITH` | Use a comma branch, `OPTIONAL MATCH`, or a `WITH` pipeline. |
+| `RETURN` with no `MATCH`, `UNWIND` or `CALL` | Start from one of those. |
+| `UNION` mixed with `UNION ALL` | Pick one for the whole chain. |
+| `IN` on anything but `var.prop` | Write `a.city IN ['paris', 'lyon']`. |
+| `count(DISTINCT *)` | Name the value: `count(DISTINCT a.city)`. |
+| `RETURN DISTINCT` together with a grouped aggregate | Drop `DISTINCT`. Grouping already yields one row per key. |
+| `collect` | Project the rows, or aggregate with `count`, `sum`, `avg`, `min` or `max`. |
+| An aggregate inside an expression, such as `round(avg(a.age))` | `MATCH (a) WITH avg(a.age) AS age RETURN round(age)`. |
+| `EXISTS` or `COUNT` after `WITH` | Put the subquery in the `MATCH`'s `WHERE` or `RETURN`. |
+| A named path, `shortestPath`, or a variable-length relationship inside `EXISTS` or `COUNT` | Use a plain fixed-length pattern from a bound variable. |
+| `ORDER BY` an expression that is not a returned column | Order by `var.prop`, an alias, or an aggregate the same clause returns. |
+| `SKIP $n` or `LIMIT $n` | `SKIP` and `LIMIT` are integer literals. |
+| `DELETE` of a variable-length relationship longer than one hop | Match the relationships with a fixed hop, then delete the variable. |
+
+## Writes the compiler rejects
+
+| You write | Leyline's answer |
+| --- | --- |
+| `CREATE` or `MERGE` without `{key: '...'}` on every node | The key is the node's identity. A graph that derives keys names the properties to set instead. |
+| An undirected relationship in `CREATE` or `MERGE` | Write `(a)-[:FOLLOWS]->(b)` or `(a)<-[:FOLLOWS]-(b)`. |
+| A variable-length pattern in `CREATE` or `MERGE` | Create one relationship per statement. |
+| A relationship with no type | Write `-[:FOLLOWS]->`. |
+| `ON CREATE SET` / `ON MATCH SET` using another property | Those values are literals or parameters. Use `MATCH … SET` to read a row. |
+| `REMOVE n.key` | `SET n.key = '...'` renames. `DELETE` removes the node. |
+| `DELETE` of a node that still has relationships | `DETACH DELETE`, or delete the relationships first. The error is `node '<key>' still has edges — delete them first (DETACH DELETE)`. |
