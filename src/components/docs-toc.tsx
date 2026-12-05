@@ -82,10 +82,10 @@ export function DocsTOC() {
     <nav
       id="nd-toc"
       aria-label="On this page"
-      className="sticky top-14 hidden max-h-[calc(100dvh-4.5rem)] flex-col gap-1 self-start px-3 pb-6 xl:flex"
+      className="sticky top-[6.25rem] hidden h-[calc(100dvh-6.25rem)] flex-col gap-1.5 self-start border-l border-border px-4 pb-6 xl:flex"
       style={{ gridArea: 'toc' }}
     >
-      <h2 className="px-2.5 text-xs font-medium text-faint">On this page</h2>
+      <h2 className="px-2.5 font-mono text-[11px] font-medium uppercase tracking-[0.08em] text-faint">On this page</h2>
       <Contents />
     </nav>
   );
@@ -96,7 +96,7 @@ export function DocsTOCPopover() {
   const [open, setOpen] = useState(false);
   if (!items.length) return null;
   return (
-    <div id="nd-toc-popover" className="sticky top-12 z-10 border-b bg-background px-4 py-1 md:top-14 xl:hidden" style={{ gridArea: 'toc-popover' }}>
+    <div id="nd-toc-popover" className="sticky top-[6.25rem] z-10 border-b border-border bg-background px-4 py-1 xl:hidden" style={{ gridArea: 'toc-popover' }}>
       <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger render={<Button variant="ghost" size="sm" />}>
           <ListIcon />

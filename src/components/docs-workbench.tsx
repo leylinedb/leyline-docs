@@ -58,23 +58,83 @@ export function DocsWorkbench({ tree, children }: { tree: Root; children: ReactN
   );
 }
 
+const SECTIONS = [
+  ['Guides', '/docs/'],
+  ['SDKs', '/docs/sdk/'],
+  ['API Reference', '/docs/api/'],
+] as const;
+
+function currentSection(pathname: string) {
+  return [...SECTIONS].sort((a, b) => b[1].length - a[1].length).find(([, href]) => pathname.startsWith(href)) ?? SECTIONS[0];
+}
+
+function DocsTopBar() {
+  const pathname = usePathname();
+  const [activeLabel] = currentSection(pathname);
+  return (
+    <header
+      data-docs-topbar
+      className="fixed inset-x-0 top-0 z-30 flex h-14 items-center justify-between gap-4 border-b border-border bg-chrome/90 px-4 backdrop-blur-md md:px-6"
+    >
+      <div className="flex min-w-0 items-center gap-5">
+        <a href="/" aria-label="Leyline, home" className="inline-flex shrink-0 items-center gap-2 text-foreground">
+          <Mark size={24} />
+          <span className="font-brand text-[1.05rem] font-semibold tracking-[-0.025em]">Leyline</span>
+        </a>
+        <span aria-hidden className="hidden h-4 w-px bg-border sm:block" />
+        <nav aria-label="Documentation sections" className="hidden h-14 items-center gap-1 sm:flex">
+          {SECTIONS.map(([label, href]) => {
+            const active = label === activeLabel;
+            return (
+              <Link
+                key={href}
+                href={href}
+                data-active={active || undefined}
+                className={`relative inline-flex h-14 items-center px-2.5 text-[13px] font-medium transition-colors ${
+                  active
+                    ? 'text-foreground after:absolute after:inset-x-2 after:bottom-0 after:h-[2px] after:bg-(--ley-hot)'
+                    : 'text-muted-foreground hover:text-foreground'
+                }`}
+              >
+                {label}
+              </Link>
+            );
+          })}
+        </nav>
+      </div>
+
+      <div className="flex items-center gap-2.5">
+        <div className="hidden w-52 md:block">
+          <FullSearchTrigger aria-label="Search documentation" className="h-8 w-full rounded-[7px] border-border bg-card text-xs" />
+        </div>
+        <SearchTrigger aria-label="Search documentation" className="md:hidden" />
+        <nav aria-label="Site" className="hidden items-center gap-0.5 lg:flex">
+          <a href="/product/" className="rounded-md px-2.5 py-1 text-[13px] font-medium text-muted-foreground transition-colors hover:bg-plate hover:text-foreground">Product</a>
+          <a href="/pricing/" className="rounded-md px-2.5 py-1 text-[13px] font-medium text-muted-foreground transition-colors hover:bg-plate hover:text-foreground">Pricing</a>
+          <a href="/blog/" className="rounded-md px-2.5 py-1 text-[13px] font-medium text-muted-foreground transition-colors hover:bg-plate hover:text-foreground">Blog</a>
+        </nav>
+        <span aria-hidden className="hidden h-4 w-px bg-border lg:block" />
+        <ThemeSwitch />
+      </div>
+    </header>
+  );
+}
+
 function Workbench({ children }: ComponentProps<'div'>) {
-  const { state } = useSidebar();
   const trail = useRef<HTMLDivElement>(null);
   return (
     <div id="nd-docs-layout" className="docs-workbench contents">
+      <DocsTopBar />
       <Explorer />
-      <SidebarInset className="docs-work-panel min-w-0 md:shadow-[0_0_0_1px_var(--border)]">
-        <header data-docs-header className="sticky top-0 z-20 flex h-12 shrink-0 items-center gap-3 border-b bg-background px-4 md:top-2 md:rounded-t-xl md:px-6">
+      <SidebarInset className="docs-work-panel min-w-0 bg-background pt-14">
+        <div data-docs-header className="sticky top-14 z-20 flex h-11 shrink-0 items-center justify-between gap-3 border-b border-border bg-background/95 px-4 backdrop-blur-md md:px-6">
           <div ref={trail} className="relative isolate flex min-w-0 flex-1 items-center gap-2">
             <HoverHighlight containerRef={trail} itemSelector='[data-crumb],[data-slot="breadcrumb-link"]' activeSelector="[data-popup-open]" transient slot="trail-indicator" />
             <SidebarTrigger data-crumb aria-label="Toggle explorer" className="hover:bg-transparent focus-visible:ring-0 focus-visible:outline-none" />
             <div className="min-w-0 overflow-hidden"><PageBreadcrumb includePage /></div>
           </div>
-          <SearchTrigger className={state === 'collapsed' ? undefined : 'md:hidden'} />
           <PageActions index={LLMS_INDEX} openapi={OPENAPI_URL} />
-          <ThemeSwitch />
-        </header>
+        </div>
         <div className="docs-work-content min-w-0 flex-1">{children}</div>
       </SidebarInset>
     </div>
@@ -111,7 +171,7 @@ function usePeek() {
   }, [peeking]);
   return {
     peeking: collapsed && peeking,
-    edge: collapsed && !peeking ? <div aria-hidden data-docs-peek-edge className="fixed inset-y-0 left-0 z-30 w-2" onPointerEnter={(e) => { if (e.pointerType !== 'touch') schedule(true, 80); }} onPointerLeave={cancel} /> : null,
+    edge: collapsed && !peeking ? <div aria-hidden data-docs-peek-edge className="fixed bottom-0 top-14 left-0 z-30 w-2" onPointerEnter={(e) => { if (e.pointerType !== 'touch') schedule(true, 80); }} onPointerLeave={cancel} /> : null,
     panel: { ref: panel, ...(collapsed ? {
       onPointerEnter: cancel,
       onPointerLeave: () => schedule(false, 200),
@@ -130,18 +190,22 @@ function Explorer() {
   useEffect(() => { setOpenMobile(false); }, [pathname, setOpenMobile]);
   return <>
     {peek.edge}
-    <Sidebar id="docs-explorer" variant="inset" collapsible="offcanvas" peeking={peek.peeking} {...peek.panel}>
-      <SidebarHeader className="h-12 justify-center px-2 py-0 in-data-[mobile=true]:pr-12">
-        <a href="/" aria-label="Leyline, home" className={`${PLATE_ITEM} hover:bg-plate-hover`}>
-          <Mark size={24} />
-          <span className="font-semibold tracking-tight text-foreground">Leyline</span>
+    <Sidebar
+      id="docs-explorer"
+      variant="sidebar"
+      collapsible="offcanvas"
+      peeking={peek.peeking}
+      className="top-14! h-[calc(100svh-3.5rem)]! border-border"
+      {...peek.panel}
+    >
+      <SidebarHeader className="h-12 justify-center border-b border-border px-3 py-0 md:hidden">
+        <a href="/" aria-label="Leyline, home" className="inline-flex items-center gap-2 text-foreground">
+          <Mark size={22} idPrefix="ley-mob" />
+          <span className="font-brand text-base font-semibold tracking-[-0.025em]">Leyline</span>
         </a>
       </SidebarHeader>
-      <div className="px-2 pb-2" onClickCapture={() => setOpenMobile(false)}>
-        <FullSearchTrigger aria-label="Search documentation" className="w-full" />
-      </div>
       <SidebarContent>
-        <nav aria-label="Documentation" ref={menu} className="relative isolate px-2 py-3" onKeyDown={(event) => {
+        <nav aria-label="Documentation" ref={menu} className="relative isolate px-3 py-4" onKeyDown={(event) => {
           if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) return;
           const rows = [...menu.current!.querySelectorAll<HTMLElement>('[data-docs-nav]')].filter((el) => el.getClientRects().length);
           const index = rows.indexOf(document.activeElement as HTMLElement);
@@ -154,7 +218,7 @@ function Explorer() {
           <SidebarMenu>{root.children.map((node, i) => <TreeNode key={node.$id ?? i} node={node} />)}</SidebarMenu>
         </nav>
       </SidebarContent>
-      <SidebarFooter className="p-2"><ScopeSwitcher /></SidebarFooter>
+      <SidebarFooter className="border-t border-border p-2"><ScopeSwitcher /></SidebarFooter>
       <ExplorerResize />
     </Sidebar>
   </>;
@@ -162,13 +226,7 @@ function Explorer() {
 
 function ScopeSwitcher() {
   const pathname = usePathname();
-  const sections = [
-    ['Guides', '/docs/'],
-    ['SDKs', '/docs/sdk/'],
-    ['API Reference', '/docs/api/'],
-  ] as const;
-  // The longest matching prefix: the guides' is every other section's too.
-  const [current] = [...sections].sort((a, b) => b[1].length - a[1].length).find(([, href]) => pathname.startsWith(href)) ?? sections[0];
+  const [current] = currentSection(pathname);
   const [open, setOpen] = useState(false);
   const scope = useRef<HTMLDivElement>(null);
   return <div ref={scope} className="relative isolate min-w-0">
@@ -181,7 +239,7 @@ function ScopeSwitcher() {
       </PopoverTrigger>
       <PopoverContent side="top" align="start" className="w-64 p-1">
         <PlateList label="Documentation section">
-          {sections.map(([label, href]) => <Link key={href} href={href} data-plate-item data-current={label === current || undefined} className={PLATE_ITEM} onClick={() => setOpen(false)}>
+          {SECTIONS.map(([label, href]) => <Link key={href} href={href} data-plate-item data-current={label === current || undefined} className={PLATE_ITEM} onClick={() => setOpen(false)}>
             <BookOpenIcon /><span className="flex-1">{label}</span>{label === current ? <CheckIcon /> : null}
           </Link>)}
         </PlateList>
@@ -198,7 +256,7 @@ function ScopeSwitcher() {
 
 function TreeNode({ node }: { node: Node }) {
   const pathname = usePathname().replace(/\/$/, '');
-  if (node.type === 'separator') return <li className="px-2 pt-5 pb-2 text-xs font-medium text-faint">{node.name}</li>;
+  if (node.type === 'separator') return <li className="px-2 pt-5 pb-1.5 font-mono text-[11px] font-medium uppercase tracking-[0.08em] text-faint">{node.name}</li>;
   if (node.type === 'folder') return <TreeFolder node={node} />;
   const current = pathname === node.url.replace(/\/$/, '');
   return <SidebarMenuItem><SidebarMenuButton render={<Link href={node.url} />} data-docs-nav isActive={current} aria-current={current ? 'page' : undefined} className="h-auto min-h-9 items-start [&>span:last-child]:whitespace-normal [&>span:last-child]:wrap-anywhere">
