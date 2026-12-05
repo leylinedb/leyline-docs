@@ -21,10 +21,28 @@ import { pageMarkdownUrl } from '@/lib/page-markdown';
 import { PageActionsMeta } from '@/components/page-actions';
 import { SdkOverviewView } from '@/components/sdk/overview';
 import { HttpGuideView, SdkGuideView } from '@/components/sdk/guide';
+import { DocsLanding } from '@/components/docs-landing';
 
 // Reference names stay verbatim, with wrap opportunities between words.
-const TITLE = 'text-2xl font-semibold tracking-tight text-balance';
-const CODE_TITLE = 'text-3xl font-semibold tracking-tight';
+const TITLE = 'font-brand text-[2rem] sm:text-[2.25rem] font-semibold leading-[1.08] tracking-[-0.035em] text-balance';
+const CODE_TITLE = 'font-brand text-[2rem] sm:text-[2.25rem] font-semibold leading-[1.1] tracking-[-0.03em]';
+
+function Eyebrow({ label, tone }: { label: string; tone: 'hot' | 'cool' | 'live' }) {
+  const dot = tone === 'hot' ? 'bg-(--ley-hot)' : tone === 'cool' ? 'bg-(--ley-cool)' : 'bg-(--ley-live)';
+  return (
+    <div className="mb-2 inline-flex w-fit items-center gap-2 font-mono text-[11px] font-medium uppercase tracking-[0.08em] text-faint">
+      <span aria-hidden className={`size-1.5 rounded-full ${dot}`} />
+      <span>{label}</span>
+    </div>
+  );
+}
+
+function guideEyebrow(url: string): { label: string; tone: 'hot' | 'cool' | 'live' } {
+  if (url.startsWith('/docs/cypher/algorithms')) return { label: 'Cypher / Algorithms', tone: 'hot' };
+  if (url.startsWith('/docs/cypher')) return { label: 'Cypher Reference', tone: 'cool' };
+  if (url.startsWith('/docs/operations')) return { label: 'Operations', tone: 'live' };
+  return { label: 'Documentation', tone: 'hot' };
+}
 function Identifier({ value }: { value: string }) {
   return value.split(/(?<=[a-z0-9])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])/).map((part, i) => <Fragment key={i}>{i ? <wbr /> : null}{part}</Fragment>);
 }
@@ -83,10 +101,13 @@ export default async function Page(props: { params: Promise<{ slug?: string[] }>
         slots={slots}
         className="api-page"
       >
-        <DocsTitle id="top" className={`${['operation', 'shape'].includes(page.data.api.kind) ? CODE_TITLE : TITLE} scroll-mt-28`}>
-          {page.data.api.kind === 'overview' ? 'API Reference' : <Identifier value={page.data.title} />}
-        </DocsTitle>
-        <DocsDescription className="mb-2 text-sm leading-relaxed">{page.data.description}</DocsDescription>
+        <div className="mb-6 border-b border-border pb-5">
+          <Eyebrow label={page.data.api.kind === 'overview' ? 'API Reference' : `API / ${page.data.api.kind}`} tone="hot" />
+          <DocsTitle id="top" className={`${['operation', 'shape'].includes(page.data.api.kind) ? CODE_TITLE : TITLE} scroll-mt-28`}>
+            {page.data.api.kind === 'overview' ? 'API Reference' : <Identifier value={page.data.title} />}
+          </DocsTitle>
+          <DocsDescription className="mt-2.5 mb-0 text-[15px] leading-relaxed text-muted-foreground">{page.data.description}</DocsDescription>
+        </div>
         <PageActionsMeta title={page.data.title} markdown={markdown} index={index} />
         <DocsBody className="text-sm">
           <ApiBody page={page} />
@@ -105,8 +126,11 @@ export default async function Page(props: { params: Promise<{ slug?: string[] }>
         slots={slots}
         className="api-page"
       >
-        <DocsTitle id="top" className={`${TITLE} scroll-mt-28`}>{sdkTitle}</DocsTitle>
-        <DocsDescription className="mb-2 text-sm leading-relaxed">{page.data.description}</DocsDescription>
+        <div className="mb-6 border-b border-border pb-5">
+          <Eyebrow label={page.data.sdk.kind === 'overview' ? 'SDKs' : 'SDK Guide'} tone="cool" />
+          <DocsTitle id="top" className={`${TITLE} scroll-mt-28`}>{sdkTitle}</DocsTitle>
+          <DocsDescription className="mt-2.5 mb-0 text-[15px] leading-relaxed text-muted-foreground">{page.data.description}</DocsDescription>
+        </div>
         <PageActionsMeta
           title={page.data.sdk.kind === 'guide' ? `the ${page.data.title} SDK` : page.data.sdk.kind === 'http' ? 'calling the API over HTTP' : 'the SDKs'}
           markdown={markdown}
@@ -120,20 +144,34 @@ export default async function Page(props: { params: Promise<{ slug?: string[] }>
   }
 
   const MDX = page.data.body;
+  const isDocsHome = page.url === '/docs' || page.url === '/docs/';
+  const badge = guideEyebrow(page.url);
+  const homeToc: TableOfContents = [
+    { title: 'Start building', url: '#docs-start-heading', depth: 2 },
+    { title: 'Operate a graph', url: '#operate-a-graph', depth: 2 },
+    { title: 'SDKs & API reference', url: '#docs-sdks-heading', depth: 2 },
+  ];
 
   return (
-    <DocsPage toc={withTop(page.data.title, page.data.toc)} full={page.data.full} breadcrumb={{ enabled: false }} slots={slots}>
-      <DocsTitle id="top" className={`${TITLE} scroll-mt-28`}>{page.data.title}</DocsTitle>
-      <DocsDescription className="mb-2 text-sm leading-relaxed">{page.data.description}</DocsDescription>
+    <DocsPage toc={withTop(page.data.title, isDocsHome ? homeToc : page.data.toc)} full={page.data.full} breadcrumb={{ enabled: false }} slots={slots}>
+      <div className="mb-6 border-b border-border pb-5">
+        <Eyebrow label={badge.label} tone={badge.tone} />
+        <DocsTitle id="top" className={`${TITLE} scroll-mt-28`}>{page.data.title}</DocsTitle>
+        <DocsDescription className="mt-2.5 mb-0 text-[15px] leading-relaxed text-muted-foreground">{page.data.description}</DocsDescription>
+      </div>
       <PageActionsMeta title={page.data.title} markdown={markdown} index={index} />
       <DocsBody className="text-sm">
-        <MDX
-          components={{
-            ...defaultMdxComponents,
-            // Lets a page link to a sibling by file path rather than URL.
-            a: createRelativeLink(source, page),
-          }}
-        />
+        {isDocsHome ? (
+          <DocsLanding />
+        ) : (
+          <MDX
+            components={{
+              ...defaultMdxComponents,
+              // Lets a page link to a sibling by file path rather than URL.
+              a: createRelativeLink(source, page),
+            }}
+          />
+        )}
       </DocsBody>
     </DocsPage>
   );

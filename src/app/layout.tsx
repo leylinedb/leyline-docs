@@ -26,11 +26,11 @@ export default function Layout({ children }: { children: ReactNode }) {
   return (
     <html lang="en" className="dark" data-docs-section="request" style={{ colorScheme: 'dark' }} suppressHydrationWarning>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: "try{let r=document.documentElement;r.dataset.docsExplorer=localStorage.getItem('leyline.docs.explorer')==='closed'?'closed':'open';let w=Number(localStorage.getItem('leyline.docs.explorer.width'));if(Number.isFinite(w)&&w>=240&&w<=480)r.style.setProperty('--docs-sidebar-width',w+'px');r.dataset.docsSection=['request','response','errors','examples','code'].find(s=>location.hash==='#'+s||location.hash.startsWith('#'+s+'-'))||'request'}catch{}" }} />
+        <script dangerouslySetInnerHTML={{ __html: "try{let r=document.documentElement;r.dataset.docsExplorer=localStorage.getItem('leyline.docs.explorer')==='closed'?'closed':'open';let w=Number(localStorage.getItem('leyline.docs.explorer.width'));if(Number.isFinite(w)&&w>=240&&w<=480)r.style.setProperty('--docs-sidebar-width',w+'px');r.dataset.docsSection=['request','response','errors','examples','code'].find(s=>location.hash==='#'+s||location.hash.startsWith('#'+s+'-'))||'request';let t=localStorage.getItem('theme');if(!t){let lt=localStorage.getItem('leyline-theme');if(lt==='light'||lt==='dark')localStorage.setItem('theme',lt)}}catch{}" }} />
       </head>
       <body className="flex flex-col min-h-screen">
         <RootProvider
-          theme={{ defaultTheme: 'dark', enableSystem: false }}
+          theme={{ defaultTheme: 'dark', enableSystem: true }}
           search={{ SearchDialog: LeylineSearch }}
         >
           {children}
