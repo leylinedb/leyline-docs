@@ -9,6 +9,11 @@ read policy's <code>BUCKET</code> placeholder with your bucket name, and <code>P
 with your source prefix without its leading or trailing <code>/</code>: for the
 prefix <code>people/</code>, write <code>people</code>. Import sources ignore those slashes too,
 so <code>people/</code> and <code>people</code> name the same objects.</p>
+<p>For SSE-KMS objects, also grant the role <code>kms:Decrypt</code> and
+<code>kms:GenerateDataKey</code> on the encryption key ARN. Restrict the grant with
+<code>kms:ViaService</code> set to the S3 service in the bucket's region, such as
+<code>s3.us-east-1.amazonaws.com</code>, and allow the role to use the key in its key
+policy.</p>
 
 Protocol: <code>crucibleJson</code>.
 
@@ -30,7 +35,7 @@ graph.</p>
 ```http
 GET /v1/organizations/{organizationId}/import-connector HTTP/1.1
 Authorization: Bearer {token}
-Leyline-Version: 2026-09-04
+Leyline-Version: 2026-12-15
 ```
 
 <code>Leyline-Version</code> names the release this page describes. A request without it is refused with HTTP 400, except for a sender-signed operation, which is served at the current release.
@@ -64,7 +69,7 @@ Content-Type: application/json
 | <code>principalArn</code> | <code>body: principalArn</code> | [IamRoleArn](../shapes/IamRoleArn.md) | Yes | — | length: <code>{&quot;max&quot;:606,&quot;min&quot;:32}</code>; pattern: <code>&quot;^arn:aws:iam::[0-9]{12}:role/([!-~]{1,510}/)?[A-Za-z0-9+=,.@_-]{1,64}$&quot;</code> | <p>The Leyline IAM role your import-source role must trust.</p>  |
 | <code>externalId</code> | <code>body: externalId</code> | [OrganizationId](../shapes/OrganizationId.md) | Yes | — | length: <code>{&quot;max&quot;:28,&quot;min&quot;:28}</code>; pattern: <code>&quot;^o_[0-9a-hjkmnp-tv-z]{26}$&quot;</code> | <p>The <code>sts:ExternalId</code> your trust policy must require.</p>  |
 | <code>trustPolicy</code> | <code>body: trustPolicy</code> | [IamPolicyJson](../shapes/IamPolicyJson.md) | Yes | — | length: <code>{&quot;max&quot;:6144,&quot;min&quot;:2}</code> | <p>A trust policy document for your role, as JSON.</p>  |
-| <code>readPolicy</code> | <code>body: readPolicy</code> | [IamPolicyJson](../shapes/IamPolicyJson.md) | Yes | — | length: <code>{&quot;max&quot;:6144,&quot;min&quot;:2}</code> | <p>A permissions policy granting the listing and reads an import needs, with <code>BUCKET</code> and <code>PREFIX</code> placeholders, as JSON.</p>  |
+| <code>readPolicy</code> | <code>body: readPolicy</code> | [IamPolicyJson](../shapes/IamPolicyJson.md) | Yes | — | length: <code>{&quot;max&quot;:6144,&quot;min&quot;:2}</code> | <p>A permissions policy granting the S3 actions an import needs, with <code>BUCKET</code> and <code>PREFIX</code> placeholders, as JSON.</p>  |
 
 ## Errors
 

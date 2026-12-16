@@ -7,8 +7,14 @@ your usage.</p>
 from resources in other organizations. User profiles and personal settings
 belong to the signed-in user.</p>
 <p><strong>Authentication.</strong> Send a bearer token: a user session token or an API key
-created with <a href="operations/API_CreateServiceAccountApiKey.md">CreateServiceAccountApiKey</a>. Assign access to the service account with
-<a href="operations/API_PutRoleBinding.md">PutRoleBinding</a>. Sender-signed webhooks use their own authentication.</p>
+created with <a href="operations/API_CreateServiceAccountApiKey.md">CreateServiceAccountApiKey</a>, as <code>Authorization: Bearer &lt;token&gt;</code>.
+Assign access to the service account with <a href="operations/API_PutRoleBinding.md">PutRoleBinding</a>. An API key
+authenticates as that account. See <a href="operations/API_ListRoles.md">ListRoles</a> for its eligible roles and
+scopes, and the Authorization section of each operation for its requirements.
+Operations that manage members, invitations, role bindings, service accounts
+and keys require a user with <code>owner</code> or <code>accessAdmin</code>.
+Only users can hold <code>owner</code>, <code>accessAdmin</code> and <code>auditAdmin</code>. Sender-signed
+webhooks use their own authentication.</p>
 <p><strong>API release.</strong> Send the release you were built against in the
 <code>Leyline-Version</code> header on every request. A request without it, or naming
 a release the service does not serve, is a 400 <code>ValidationException</code>.
@@ -21,13 +27,13 @@ A short or empty page can still have a next page.</p>
 <p><strong>Timestamps and money.</strong> Timestamps use RFC 3339 in UTC. Monetary fields
 ending in <code>MicroUsd</code> contain millionths of a US dollar.</p>
 
-Service version: <code>2026&#45;09&#45;04</code>.
+Service version: <code>2026&#45;12&#45;15</code>.
 
 ## Protocol
 
 Wire protocol: <code>crucibleJson</code>.
 
-Every request names the release it is written for in a header: <code>Leyline&#45;Version&#58; 2026&#45;09&#45;04</code>, the current release. A request without it is refused with HTTP 400, except for a sender-signed operation, which is served at the current release.
+Every request names the release it is written for in a header: <code>Leyline&#45;Version&#58; 2026&#45;12&#45;15</code>, the current release. A request without it is refused with HTTP 400, except for a sender-signed operation, which is served at the current release.
 
 ## Authentication
 
@@ -75,6 +81,7 @@ User profile and personal-setting operations are scoped to the user.</p>
 - [GetImportConnector](operations/API_GetImportConnector.md)
 - [GetOrganizationMetrics](operations/API_GetOrganizationMetrics.md)
 - [GetUsage](operations/API_GetUsage.md)
+- [ListActiveExports](operations/API_ListActiveExports.md)
 - [ListBusiestGraphs](operations/API_ListBusiestGraphs.md)
 - [ListQuotas](operations/API_ListQuotas.md)
 - [ListRates](operations/API_ListRates.md)
@@ -153,6 +160,7 @@ the organization. Graphs in different organizations can share a name.</p>
 - [PutGraphGroupMembership](operations/API_PutGraphGroupMembership.md)
 - [PutGraphHistoryPolicy](operations/API_PutGraphHistoryPolicy.md)
 - [RevertGraph](operations/API_RevertGraph.md)
+- [TestExportDestination](operations/API_TestExportDestination.md)
 
 ### ExportJob
 
@@ -403,8 +411,7 @@ against their user id.</p>
 
 ### PrincipalPolicy
 
-<p>Admission rules for credentials in an organization, including legacy account-less
-keys until they are retired. This is not a role or authorization policy.</p>
+<p>Admission rules for service-account credentials in an organization.</p>
 
 | Lifecycle | Operation |
 |---|---|
@@ -421,9 +428,8 @@ keys until they are retired. This is not a role or authorization policy.</p>
 <p>A fixed set of product capabilities assigned to one user or service account. Historical records can name a retired API key.</p>
 <p>Leyline deliberately exposes roles rather than individual permissions or
 a customer policy language. Roles add up and there is no explicit deny.
-Organization owners remain the ultimate authority: only an owner can add
-or remove <code>owner</code>, <code>accessAdmin</code> and <code>auditAdmin</code>, and API keys can never
-hold any of the three.</p>
+Only an owner can add or remove <code>owner</code>, <code>accessAdmin</code> and <code>auditAdmin</code>.
+Only users can hold these roles.</p>
 
 | Lifecycle | Operation |
 |---|---|
@@ -438,7 +444,12 @@ hold any of the three.</p>
 
 ### ServiceAccount
 
-<p>An organization-owned workload identity. Creating an account gives it no access.</p>
+<p>An organization-owned workload identity. Creating an account gives it no access.
+Bind roles to it with <a href="operations/API_PutRoleBinding.md">PutRoleBinding</a>. It can hold any role whose
+<code>principalTypes</code> in <a href="operations/API_ListRoles.md">ListRoles</a> include <code>serviceAccount</code>. An API key
+authenticates as the account and uses its roles within their bound scopes.
+Only users hold <code>owner</code>, <code>accessAdmin</code> and <code>auditAdmin</code>, so API keys cannot
+manage members, invitations, role bindings, service accounts or keys.</p>
 
 | Lifecycle | Operation |
 |---|---|

@@ -4,7 +4,8 @@
 <p>You create a role in your account that trusts Leyline's connector
 principal and can write under the prefix. The role is assumed when the
 export starts, so <a href="../operations/API_StartExport.md">StartExport</a> reports an inaccessible destination as a
-failed export with a <code>failureReason</code>.</p>
+failed export with a <code>failureReason</code>. Use <a href="../operations/API_TestExportDestination.md">TestExportDestination</a> to
+check the role and permissions before starting an export.</p>
 
 Type: <code>structure</code>.
 

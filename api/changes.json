@@ -6,7 +6,7 @@
       "kind": "header",
       "name": "Leyline-Version"
     },
-    "current": "2026-09-04",
+    "current": "2026-12-15",
     "releases": [
       {
         "changes": [],
@@ -17,7 +17,7 @@
           "text": ""
         },
         "from": null,
-        "name": "2026-09-04",
+        "name": "2026-12-15",
         "retired": [],
         "sunset": null,
         "sunsetDocumentation": {

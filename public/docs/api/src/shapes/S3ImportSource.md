@@ -3,11 +3,14 @@
 <p>Read the import straight from a prefix in your own S3 bucket.</p>
 <p>You create a role in your account that trusts Leyline's connector
 principal — <a href="../operations/API_GetImportConnector.md">GetImportConnector</a> tells you which, and the external id to
-require — and can list and read the prefix. Every object under the
-prefix is a file of the import; mappings match on the key relative to
-it. The listing happens at <a href="../operations/API_StartImport.md">StartImport</a>, so what is under the prefix
-then is what is imported. <a href="../operations/API_TestImportSource.md">TestImportSource</a> checks the access before
-you commit.</p>
+require — and can list and read the prefix. Every nonempty object under the
+prefix is a file of the import, except that when <code>prefix</code> names a completed
+Leyline export folder (<code>{prefix}/leyline-export/{exportId}</code> holding both
+<code>_started</code> and <code>manifest.json</code> at its root), those two metadata files are
+skipped so an export can be re-imported unchanged; mappings match on the key
+relative to <code>prefix</code>. The listing happens at <a href="../operations/API_StartImport.md">StartImport</a>, so what is under
+the prefix then is what is imported. <a href="../operations/API_TestImportSource.md">TestImportSource</a> checks the access
+before you commit.</p>
 
 Type: <code>structure</code>.
 

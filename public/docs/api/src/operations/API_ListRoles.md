@@ -1,11 +1,10 @@
 # ListRoles
 
 <p>List the roles a binding may carry, with what each one permits.</p>
-<p>This is the catalogue a client builds a role picker from, so a role added
-to Leyline appears without a client change. It is the same for every
-principal of the organization: it says which roles exist and how they may
-be bound, not which roles the caller holds or may grant. Read bindings
-with <a href="../operations/API_ListRoleBindings.md">ListRoleBindings</a>.</p>
+<p>Active organization members and service accounts can read the catalogue.
+Clients can use it to build a role picker that includes newly added roles.
+Each entry describes where the role can be bound and who can hold or
+assign it. Read assigned roles with <a href="../operations/API_ListRoleBindings.md">ListRoleBindings</a>.</p>
 <p>Roles are returned in the order the product presents them: administration
 first, then graph roles by decreasing authority, then the read-mostly
 organization roles.</p>
@@ -21,15 +20,15 @@ Protocol: <code>crucibleJson</code>.
 
 Requires no permission.
 
-<p>Requires organization membership. The role catalog is the same for
-every organization.</p>
+<p>Requires active standing in the organization as a member or service
+account. The role catalogue is the same for every organization.</p>
 
 ## Request syntax
 
 ```http
 GET /v1/organizations/{organizationId}/roles?nextToken={nextToken}&maxResults={maxResults} HTTP/1.1
 Authorization: Bearer {token}
-Leyline-Version: 2026-09-04
+Leyline-Version: 2026-12-15
 ```
 
 <code>Leyline-Version</code> names the release this page describes. A request without it is refused with HTTP 400, except for a sender-signed operation, which is served at the current release.
@@ -178,13 +177,13 @@ Content-Type: application/json
         "graph:read",
         "graph:create",
         "graph:write",
-        "graph:manage"
+        "graph:manage",
+        "graph:export"
       ],
       "assignableBy": "accessAdmin",
       "description": "Read, write, configure and delete graphs in the binding's graph scope. Creates graphs only in allGraphs scope.",
       "principalTypes": [
         "user",
-        "apiKey",
         "serviceAccount"
       ],
       "role": "graphAdmin",
@@ -201,7 +200,6 @@ Content-Type: application/json
       "description": "Create graphs in the organization and receive graphAdmin on each, unless allGraphs graphAdmin already covers it. Grants no access to existing graphs.",
       "principalTypes": [
         "user",
-        "apiKey",
         "serviceAccount"
       ],
       "role": "graphCreator",
@@ -218,7 +216,6 @@ Content-Type: application/json
       "description": "Manage graph groups and membership without granting access to graph data.",
       "principalTypes": [
         "user",
-        "apiKey",
         "serviceAccount"
       ],
       "role": "graphGroupAdmin",
@@ -235,7 +232,6 @@ Content-Type: application/json
       "description": "Read and write graph data in the binding's graph scope.",
       "principalTypes": [
         "user",
-        "apiKey",
         "serviceAccount"
       ],
       "role": "graphWriter",
@@ -252,7 +248,6 @@ Content-Type: application/json
       "description": "Read graph data in the binding's graph scope.",
       "principalTypes": [
         "user",
-        "apiKey",
         "serviceAccount"
       ],
       "role": "graphReader",
@@ -269,7 +264,6 @@ Content-Type: application/json
       "description": "View usage, rates and billing line items.",
       "principalTypes": [
         "user",
-        "apiKey",
         "serviceAccount"
       ],
       "role": "usageViewer",
@@ -285,7 +279,6 @@ Content-Type: application/json
       "description": "Read the organization's audit history and configuration.",
       "principalTypes": [
         "user",
-        "apiKey",
         "serviceAccount"
       ],
       "role": "auditViewer",
@@ -317,7 +310,6 @@ Content-Type: application/json
       "description": "Inspect recovery metadata without restoring graph data.",
       "principalTypes": [
         "user",
-        "apiKey",
         "serviceAccount"
       ],
       "role": "backupViewer",
@@ -339,7 +331,6 @@ Content-Type: application/json
       "description": "Manage organization backups and schedules; source and target graph grants are also required.",
       "principalTypes": [
         "user",
-        "apiKey",
         "serviceAccount"
       ],
       "role": "backupAdmin",
@@ -355,7 +346,6 @@ Content-Type: application/json
       "description": "Read retained graph history, including retired sources, in the binding scope.",
       "principalTypes": [
         "user",
-        "apiKey",
         "serviceAccount"
       ],
       "role": "historyReader",
@@ -373,7 +363,6 @@ Content-Type: application/json
       "description": "Read and restore retained graph history in the binding scope.",
       "principalTypes": [
         "user",
-        "apiKey",
         "serviceAccount"
       ],
       "role": "historyAdmin",

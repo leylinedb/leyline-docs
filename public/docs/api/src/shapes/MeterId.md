@@ -13,8 +13,11 @@ million.</li>
 <li><code>query.writeRequests</code>: writes accepted, synchronous or queued, per
 million.</li>
 <li><code>query.readUnits</code>: 4 KiB of graph data examined, per million.</li>
-<li><code>query.writeUnits</code>: graph rows written — each node and each relationship
-a write creates, changes or deletes, once per statement — per million.</li>
+<li><code>query.writeUnits</code>: 4 KiB write units per distinct node or relationship
+a write creates, changes or deletes, rounded up per entity per statement,
+per million.</li>
+<li><code>algorithm.computeUnits</code>: blended compute and storage-I/O work of a graph
+algorithm job (<code>CALL</code>), anchored to fixed reference weights, per million.</li>
 <li><code>import.bytes</code>: source bytes a completed import read, per GB.</li>
 <li><code>export.bytes</code>: stored bytes of the graph snapshot a completed export
 read (data and index, as the storage meters measure them), per GB. It

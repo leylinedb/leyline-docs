@@ -27,7 +27,7 @@ missing graphs as item-level failures.</p>
 POST /v1/organizations/{organizationId}/graphs/batch HTTP/1.1
 Content-Type: application/json
 Authorization: Bearer {token}
-Leyline-Version: 2026-09-04
+Leyline-Version: 2026-12-15
 ```
 
 <code>Leyline-Version</code> names the release this page describes. A request without it is refused with HTTP 400, except for a sender-signed operation, which is served at the current release.
