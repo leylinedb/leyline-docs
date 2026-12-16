@@ -4,12 +4,12 @@
 <p>This is the catalogue a client builds a region picker from, so a region
 added to Leyline appears without a client change. It is the same for every
 caller and needs no organization: it says where graphs can live and where
-the control plane runs, not where any particular graph is. A graph's own
-region is its <code>homeRegion</code>; an organization's is its <code>homeRegion</code> too, the
-default for the graphs it creates.</p>
+the control plane runs. Read a graph's <code>homeRegion</code> for its data location.
+An organization's <code>homeRegion</code> sets the default for new graphs and is the
+region that writes changes to its records. Those records replicate to
+every serving region.</p>
 <p>Every response from this API also carries an <code>x-leyline-region</code> header
-naming the region that produced it, so residency can be verified per
-request rather than inferred.</p>
+naming the region that produced it.</p>
 <p>Regions are returned with the control region first.</p>
 <p>The default page size is 100 results.
 The order of other regions is unspecified.</p>
@@ -31,7 +31,7 @@ Requires no permission.
 ```http
 GET /v1/regions?nextToken={nextToken}&maxResults={maxResults} HTTP/1.1
 Authorization: Bearer {token}
-Leyline-Version: 2026-09-04
+Leyline-Version: 2026-12-15
 ```
 
 <code>Leyline-Version</code> names the release this page describes. A request without it is refused with HTTP 400, except for a sender-signed operation, which is served at the current release.

@@ -2,7 +2,7 @@
 
 > Leyline is a serverless graph database\.
 
-Every page below is Markdown. Requests are JSON over HTTP; each operation's page gives its method and URI, its headers, its request and response with an example, its errors and its pagination. Send `Authorization: Bearer <token>` unless an operation's page says it takes no credential. Send `Leyline-Version: 2026-09-04` on every request you make. `describe.json` holds the whole reference as data (`crucible.describe/1`).
+Every page below is Markdown. Requests are JSON over HTTP; each operation's page gives its method and URI, its headers, its request and response with an example, its errors and its pagination. Send `Authorization: Bearer <token>` unless an operation's page says it takes no credential. Send `Leyline-Version: 2026-12-15` on every request you make. `describe.json` holds the whole reference as data (`crucible.describe/1`).
 
 ## Overview
 
@@ -72,6 +72,7 @@ Every page below is Markdown. Requests are JSON over HTTP; each operation's page
 - [GetSpendCap](src/operations/API_GetSpendCap.md): `GET /v1/organizations/{organizationId}/spend-cap`. Retrieve this organization\'s monthly spend cap\, and whether this month\'s spend has reached it\. Granted by `owner` or `usageViewer` at `organization`.
 - [GetUsage](src/operations/API_GetUsage.md): `GET /v1/organizations/{organizationId}/usage`. Retrieve one month of usage and cost for an organization\. Granted by `owner` or `usageViewer` at `organization`.
 - [GetWrite](src/operations/API_GetWrite.md): `GET /v1/organizations/{organizationId}/graphs/{graphId}/writes/{writeId}`. Look up the committed outcome of an accepted write\. Granted by `graphAdmin` or `graphWriter` at `allGraphs` or `graph`.
+- [ListActiveExports](src/operations/API_ListActiveExports.md): `GET /v1/organizations/{organizationId}/regions/{homeRegion}/active-exports`. List the running exports holding slots for this organization in one region\.
 - [ListBusiestGraphs](src/operations/API_ListBusiestGraphs.md): `GET /v1/organizations/{organizationId}/metrics/graphs`. List the graphs of an organization that carried the most traffic over a window\, busiest first\, wherever each graph is homed\. Granted by `owner` or `usageViewer` at `organization`.
 - [ListExports](src/operations/API_ListExports.md): `GET /v1/organizations/{organizationId}/graphs/{graphId}/exports`. List a graph\'s exports\, with each one\'s status and timestamps\. Granted by `graphAdmin` at `allGraphs` or `graph`.
 - [ListGraphBackupSchedules](src/operations/API_ListGraphBackupSchedules.md): `GET /v1/organizations/{organizationId}/graph-backup-schedules`. List backup schedules\, newest first\. Granted by `owner`, `backupViewer` or `backupAdmin` at `organization`.
@@ -109,6 +110,7 @@ Every page below is Markdown. Requests are JSON over HTTP; each operation's page
 - [StartExport](src/operations/API_StartExport.md): `POST /v1/organizations/{organizationId}/graphs/{graphId}/exports/{exportId}/start`. Start writing a reserved export\. Granted by `graphAdmin` at `allGraphs` or `graph`.
 - [StartImport](src/operations/API_StartImport.md): `POST /v1/organizations/{organizationId}/graphs/{graphId}/imports/{importId}/start`. Seal the uploads and start building the graph\. Granted by `graphAdmin` or `graphWriter` at `allGraphs` or `graph`.
 - [StartImportFileUpload](src/operations/API_StartImportFileUpload.md): `POST /v1/organizations/{organizationId}/graphs/{graphId}/imports/{importId}/files/{fileName}/upload/start`. Get upload URLs for one declared import file\. Granted by `graphAdmin` or `graphWriter` at `allGraphs` or `graph`.
+- [TestExportDestination](src/operations/API_TestExportDestination.md): `POST /v1/organizations/{organizationId}/graphs/{graphId}/export-destinations/test`. Check that Leyline can write to an S3 destination before starting an export\. Granted by `graphAdmin` at `allGraphs` or `graph`.
 - [TestImportSource](src/operations/API_TestImportSource.md): `POST /v1/organizations/{organizationId}/import-sources/test`. Check that Leyline can read an S3 source before you reserve an import against it\.
 - [UpdateGraph](src/operations/API_UpdateGraph.md): `PATCH /v1/organizations/{organizationId}/graphs/{graphId}`. Change a graph\'s name or description\. Granted by `graphAdmin` at `allGraphs` or `graph`.
 - [UpdateGraphBackup](src/operations/API_UpdateGraphBackup.md): `PATCH /v1/organizations/{organizationId}/graph-backups/{backupId}`. Change a backup\'s expiration\. Granted by `owner` or `backupAdmin` at `organization`.
@@ -120,9 +122,12 @@ Every page below is Markdown. Requests are JSON over HTTP; each operation's page
 ## Data types
 
 - [AccessDeniedException](src/shapes/AccessDeniedException.md): error, HTTP 403. The request has no usable credentials\, or the credentials do not permit this operation\.
+- [ActiveExportSlot](src/shapes/ActiveExportSlot.md): structure. A running export holding an active export slot\.
+- [ActiveExportSlotList](src/shapes/ActiveExportSlotList.md): list. Up to 100 active exports from the requested region\.
 - [ActiveImportSummaryList](src/shapes/ActiveImportSummaryList.md): list. Up to three active imports shown in a graph summary\.
 - [Actor](src/shapes/Actor.md): structure. A user or API key recorded at the time of an action\.
 - [AdditionalBackupRegions](src/shapes/AdditionalBackupRegions.md): list. Extra backup destinations\.
+- [AlgorithmJobMaxCostMicroUsd](src/shapes/AlgorithmJobMaxCostMicroUsd.md): long. Maximum customer spend admitted and held for one algorithm job\, in millionths of a US dollar\.
 - [ApiKeyCredentialPolicy](src/shapes/ApiKeyCredentialPolicy.md): structure. API\-key admission rules\; existing keys retain their expiry until edited\.
 - [ApiKeyCredentialPolicyInput](src/shapes/ApiKeyCredentialPolicyInput.md): structure. Required rule supplied by a policy replacement\.
 - [ApiKeyHint](src/shapes/ApiKeyHint.md): string. The last few characters of the secret\, so you can tell which key you are holding without revealing it\.
@@ -192,6 +197,7 @@ Every page below is Markdown. Requests are JSON over HTTP; each operation's page
 - [ColumnList](src/shapes/ColumnList.md): list. Result column names in the order used by each row\.
 - [CompleteImportFileUploadInput](src/shapes/CompleteImportFileUploadInput.md): structure.
 - [CompleteImportFileUploadOutput](src/shapes/CompleteImportFileUploadOutput.md): structure.
+- [ComputeUnits](src/shapes/ComputeUnits.md): long. Blended algorithm compute units billed on algorithm\.computeUnits\, combining execution compute and object\-storage requests under fixed reference weights\.
 - [ConflictException](src/shapes/ConflictException.md): error, HTTP 409. The request conflicts with the current resource state\.
 - [ConflictExceptionReason](src/shapes/ConflictExceptionReason.md): enum. A machine\-readable conflict reason\.
 - [Count](src/shapes/Count.md): long. How many of something there are — nodes\, relationships\, rows\, runs\, requests\, refusals\.
@@ -256,11 +262,16 @@ Every page below is Markdown. Requests are JSON over HTTP; each operation's page
 - [ExecuteQueryOutput](src/shapes/ExecuteQueryOutput.md): structure.
 - [ExportCounts](src/shapes/ExportCounts.md): structure. What an export has written so far\.
 - [ExportDestination](src/shapes/ExportDestination.md): union. Where an export writes its files\.
+- [ExportDestinationAccessible](src/shapes/ExportDestinationAccessible.md): boolean. Whether the export test had the access it needed\.
+- [ExportDestinationTestFailureReason](src/shapes/ExportDestinationTestFailureReason.md): enum. Why the export destination test did not pass\.
+- [ExportDestinationTestStep](src/shapes/ExportDestinationTestStep.md): enum. Where the export destination test stopped\.
+- [ExportFailureDetail](src/shapes/ExportFailureDetail.md): string. A description of what the format could not encode\.
 - [ExportFailureReason](src/shapes/ExportFailureReason.md): enum. Why an export failed\.
 - [ExportFormat](src/shapes/ExportFormat.md): enum. The file format of an export\'s files\.
 - [ExportId](src/shapes/ExportId.md): string. The service\-assigned identifier of an export job\.
 - [ExportJobData](src/shapes/ExportJobData.md): structure. One export job\.
 - [ExportResult](src/shapes/ExportResult.md): structure. What a finished export wrote\.
+- [ExportSnapshotCounts](src/shapes/ExportSnapshotCounts.md): structure. The number of records in the snapshot an export pinned at start\.
 - [ExportStatus](src/shapes/ExportStatus.md): enum. Where an export has got to\.
 - [ExportStatuses](src/shapes/ExportStatuses.md): list. Export statuses to include in a listing\.
 - [ExportSummary](src/shapes/ExportSummary.md): structure. An export\'s status and timestamps\, without its destination\.
@@ -416,6 +427,7 @@ Every page below is Markdown. Requests are JSON over HTTP; each operation's page
 - [ImportSampleKeys](src/shapes/ImportSampleKeys.md): list. Up to ten object keys sampled from an S3 source listing\.
 - [ImportSource](src/shapes/ImportSource.md): union. Where an import reads its files from\.
 - [ImportSourceFailureReason](src/shapes/ImportSourceFailureReason.md): enum. Which step of reading an S3 source was refused\.
+- [ImportSourceObjectProbeStatus](src/shapes/ImportSourceObjectProbeStatus.md): enum. The outcome of sampling the first nonempty object under an import prefix\.
 - [ImportSourceState](src/shapes/ImportSourceState.md): union. An import\'s source as it stands now\.
 - [ImportStatus](src/shapes/ImportStatus.md): enum. Where an import has got to\.
 - [ImportSummary](src/shapes/ImportSummary.md): structure. An import\'s status and recent activity\, without file details or upload URLs\.
@@ -450,6 +462,8 @@ Every page below is Markdown. Requests are JSON over HTTP; each operation's page
 - [LabelName](src/shapes/LabelName.md): string. A node label — the Work in MATCH \(n\:Work\)\.
 - [LimitRefusalList](src/shapes/LimitRefusalList.md): list. The limits that refused requests\, with their counts\.
 - [LimitRefusals](src/shapes/LimitRefusals.md): structure. How many requests one limit refused\.
+- [ListActiveExportsInput](src/shapes/ListActiveExportsInput.md): structure.
+- [ListActiveExportsOutput](src/shapes/ListActiveExportsOutput.md): structure.
 - [ListBusiestGraphsInput](src/shapes/ListBusiestGraphsInput.md): structure.
 - [ListBusiestGraphsOutput](src/shapes/ListBusiestGraphsOutput.md): structure.
 - [ListExportsInput](src/shapes/ListExportsInput.md): structure.
@@ -536,10 +550,11 @@ Every page below is Markdown. Requests are JSON over HTTP; each operation's page
 - [PathNodes](src/shapes/PathNodes.md): list. The keys of the nodes a path in a query result visits\.
 - [PathRelationships](src/shapes/PathRelationships.md): list. The relationships of a path in a query result\.
 - [PathValue](src/shapes/PathValue.md): structure. A path in a query result\.
-- [PrincipalId](src/shapes/PrincipalId.md): string. Identifies a person \(UserId\)\, an API key \(ApiKeyId\)\, or a service account \(ServiceAccountId\)\.
+- [PrincipalId](src/shapes/PrincipalId.md): string. Identifies a person \(UserId\) or a service account \(ServiceAccountId\)\.
 - [PrincipalPolicyData](src/shapes/PrincipalPolicyData.md): structure. The policy known to this version\.
 - [PrincipalType](src/shapes/PrincipalType.md): enum. What kind of caller a role is assigned to\.
 - [PrincipalTypeList](src/shapes/PrincipalTypeList.md): list. No more than there are principal types\.
+- [ProbeImportSourceObject](src/shapes/ProbeImportSourceObject.md): boolean. Whether to request a sample read after listing an S3 import source\.
 - [PropertyName](src/shapes/PropertyName.md): string. The name of a property on a node or edge\.
 - [PutAuditConfigurationInput](src/shapes/PutAuditConfigurationInput.md): structure.
 - [PutAuditConfigurationOutput](src/shapes/PutAuditConfigurationOutput.md): structure.
@@ -564,6 +579,7 @@ Every page below is Markdown. Requests are JSON over HTTP; each operation's page
 - [QueryJobId](src/shapes/QueryJobId.md): string. The service\-assigned identifier of a query job\.
 - [QueryJobList](src/shapes/QueryJobList.md): list. One page of results\: at most MaxResults\.
 - [QueryJobNodePropertyResult](src/shapes/QueryJobNodePropertyResult.md): structure. A node\-property column committed by an algorithm job\.
+- [QueryJobNotice](src/shapes/QueryJobNotice.md): string. Short customer\-facing note attached to a completed algorithm job summary\.
 - [QueryJobResult](src/shapes/QueryJobResult.md): union. A successful job\'s result\: either a node property written to the graph or paginated rows available until their expiration\.
 - [QueryJobResultValueType](src/shapes/QueryJobResultValueType.md): enum. Scalar types current graph algorithms can write\.
 - [QueryJobRowsResult](src/shapes/QueryJobRowsResult.md): structure. A completed read\-only job\'s result metadata\.
@@ -682,6 +698,8 @@ Every page below is Markdown. Requests are JSON over HTTP; each operation's page
 - [StartImportInput](src/shapes/StartImportInput.md): structure.
 - [StartImportOutput](src/shapes/StartImportOutput.md): structure.
 - [StoppedStatements](src/shapes/StoppedStatements.md): structure. Statements stopped by a limit of their own\, by which one\.
+- [TestExportDestinationInput](src/shapes/TestExportDestinationInput.md): structure.
+- [TestExportDestinationOutput](src/shapes/TestExportDestinationOutput.md): structure.
 - [TestImportSourceInput](src/shapes/TestImportSourceInput.md): structure.
 - [TestImportSourceOutput](src/shapes/TestImportSourceOutput.md): structure.
 - [ThrottlingException](src/shapes/ThrottlingException.md): error, HTTP 429. The request exceeded a temporary rate or concurrency limit\, or service capacity is temporarily unavailable\.
@@ -726,7 +744,7 @@ Every page below is Markdown. Requests are JSON over HTTP; each operation's page
 - [WriteId](src/shapes/WriteId.md): string. Opaque identity returned by ExecuteQuery\.
 - [WriteRejectionReason](src/shapes/WriteRejectionReason.md): enum. Why an accepted write was rejected\.
 - [WriteStatus](src/shapes/WriteStatus.md): enum. The state of an accepted write\. succeeded and rejected are terminal\.
-- [WriteUnits](src/shapes/WriteUnits.md): long. Write units\: graph rows a write created\, changed or deleted\, once per statement\.
+- [WriteUnits](src/shapes/WriteUnits.md): long. Write units\: 4 KiB chunks per distinct node or relationship a write created\, changed or deleted\, rounded up per entity per statement\.
 
 ## Optional
 

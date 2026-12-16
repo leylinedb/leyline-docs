@@ -6,7 +6,8 @@
 <a href="../operations/API_ListUsageLineItems.md">ListUsageLineItems</a> for an organization-wide breakdown by graph and day.</p>
 <p>Figures reflect measured usage recorded so far, and work appears once it
 is recorded. Each meter's <code>settledThrough</code> identifies its last settled
-day; a settled day's quantity does not change, and later days can. Cost is
+day. This date can precede the reported month. An unused meter settles
+on its writer's schedule. A settled day's quantity stays fixed. Cost is
 the sum of each day's usage priced at the rates in effect on that day, and
 is not an invoice.
 The current month also includes a usage projection.
@@ -29,7 +30,7 @@ Protocol: <code>crucibleJson</code>.
 ```http
 GET /v1/organizations/{organizationId}/usage?month={month} HTTP/1.1
 Authorization: Bearer {token}
-Leyline-Version: 2026-09-04
+Leyline-Version: 2026-12-15
 ```
 
 <code>Leyline-Version</code> names the release this page describes. A request without it is refused with HTTP 400, except for a sender-signed operation, which is served at the current release.
@@ -105,78 +106,105 @@ Content-Type: application/json
     {
       "costMicroUsd": 0,
       "meterId": "storage.data",
+      "settledThrough": "2026-12-03",
       "unit": "GB-month",
       "usageMilliUnits": 0
     },
     {
       "costMicroUsd": 0,
       "meterId": "storage.index",
+      "settledThrough": "2026-12-03",
       "unit": "GB-month",
       "usageMilliUnits": 0
     },
     {
       "costMicroUsd": 0,
       "meterId": "storage.history",
+      "settledThrough": "2026-12-03",
       "unit": "GB-month",
       "usageMilliUnits": 0
     },
     {
       "costMicroUsd": 0,
       "meterId": "query.readRequests",
+      "settledThrough": "2026-12-01",
       "unit": "M requests",
       "usageMilliUnits": 0
     },
     {
       "costMicroUsd": 0,
       "meterId": "query.writeRequests",
+      "settledThrough": "2026-12-01",
       "unit": "M requests",
       "usageMilliUnits": 0
     },
     {
       "costMicroUsd": 0,
       "meterId": "query.readUnits",
+      "settledThrough": "2026-12-01",
       "unit": "M read units",
       "usageMilliUnits": 0
     },
     {
       "costMicroUsd": 0,
       "meterId": "query.writeUnits",
+      "settledThrough": "2026-12-01",
       "unit": "M write units",
       "usageMilliUnits": 0
     },
     {
       "costMicroUsd": 0,
+      "meterId": "algorithm.computeUnits",
+      "settledThrough": "2026-12-08",
+      "unit": "M compute units",
+      "usageMilliUnits": 0
+    },
+    {
+      "costMicroUsd": 0,
       "meterId": "import.bytes",
+      "settledThrough": "2026-12-04",
+      "unit": "GB",
+      "usageMilliUnits": 0
+    },
+    {
+      "costMicroUsd": 0,
+      "meterId": "export.bytes",
+      "settledThrough": "2026-12-04",
       "unit": "GB",
       "usageMilliUnits": 0
     },
     {
       "costMicroUsd": 0,
       "meterId": "storage.backup",
+      "settledThrough": "2026-12-04",
       "unit": "GB-month",
       "usageMilliUnits": 0
     },
     {
       "costMicroUsd": 0,
       "meterId": "backup.restoreBytes",
+      "settledThrough": "2026-12-04",
       "unit": "GB",
       "usageMilliUnits": 0
     },
     {
       "costMicroUsd": 0,
       "meterId": "storage.backupReplica",
+      "settledThrough": "2026-12-04",
       "unit": "GB-month",
       "usageMilliUnits": 0
     },
     {
       "costMicroUsd": 0,
       "meterId": "backup.replicationBytes",
+      "settledThrough": "2026-12-04",
       "unit": "GB",
       "usageMilliUnits": 0
     },
     {
       "costMicroUsd": 0,
       "meterId": "transfer.egressBytes",
+      "settledThrough": "2026-12-01",
       "unit": "GB",
       "usageMilliUnits": 0
     }

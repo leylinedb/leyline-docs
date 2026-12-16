@@ -4,6 +4,10 @@
 <p>Without <code>search</code>, results are ordered by identifier. Concurrent creates,
 edits, or access changes can affect later pages; the listing is not a
 snapshot. A page can be short or empty while <code>nextToken</code> is present.</p>
+<p>Each graph's <code>generation</code>, counts and sizes are the last reported ones, not
+live. They can lag recent synchronous writes, so a newly written graph can
+list zero nodes and edges and no sizes while queries already return its
+data. To count what a graph holds now, query it with <a href="../operations/API_ExecuteQuery.md">ExecuteQuery</a>.</p>
 <p>With <code>search</code>, search names, descriptions, identifiers, and observed node
 labels. Results are ordered by relevance across at most 1,000 matches.
 Name matches rank above description and label matches. Search results
@@ -31,7 +35,7 @@ receives an empty page.</p>
 ```http
 GET /v1/organizations/{organizationId}/graphs?groupId={groupId}&ungroupedOnly={ungroupedOnly}&search={search}&pinnedOnly={pinnedOnly}&nextToken={nextToken}&maxResults={maxResults} HTTP/1.1
 Authorization: Bearer {token}
-Leyline-Version: 2026-09-04
+Leyline-Version: 2026-12-15
 ```
 
 <code>Leyline-Version</code> names the release this page describes. A request without it is refused with HTTP 400, except for a sender-signed operation, which is served at the current release.

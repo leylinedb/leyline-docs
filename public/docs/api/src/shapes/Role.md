@@ -11,7 +11,7 @@ Type: <code>enum</code>.
 | Name | Wire value | Description |
 |---|---|---|
 | <code>OWNER</code> | <code>&quot;owner&quot;</code> | <p>Every organization-scoped action — membership, keys, role bindings, settings, usage, audit, backups and schedules, and reading and restoring retained histories — including owner and access-admin changes. Grants no graph data access: capture and restore still need graph grants on the source and target.</p>  |
-| <code>ACCESS_ADMIN</code> | <code>&quot;accessAdmin&quot;</code> | <p>Manage members, API keys and non-privileged role bindings; read the organization's settings.</p>  |
+| <code>ACCESS_ADMIN</code> | <code>&quot;accessAdmin&quot;</code> | <p>Manage members, API keys, service accounts and non-privileged role bindings. Read the organization's settings.</p>  |
 | <code>GRAPH_ADMIN</code> | <code>&quot;graphAdmin&quot;</code> | <p>Read, write, configure and delete graphs in the binding's graph scope. In <code>allGraphs</code> scope it also creates graphs; on one graph it does not.</p>  |
 | <code>GRAPH_CREATOR</code> | <code>&quot;graphCreator&quot;</code> | <p>Create graphs in the organization and receive graphAdmin on each new graph, unless graphAdmin in <code>allGraphs</code> scope already covers it. Grants no access to existing graphs. Valid only in organization scope.</p>  |
 | <code>GRAPH_GROUP_ADMIN</code> | <code>&quot;graphGroupAdmin&quot;</code> | <p>Manage graph groups and membership, without granting graph data access.</p>  |

@@ -1,7 +1,7 @@
 # IndexBuildPhase
 
 <p>How far along a running index build is.</p>
-<p>Present only while <code>state</code> is <code>creating</code>. Reported as a named stage rather
+<p>Present only while <code>status</code> is <code>creating</code>. Reported as a named stage rather
 than a percentage, because a percentage would imply more precision than
 exists — except during <code>build</code>, which reports real counts.</p>
 <p>This enum is open: new values can be added, so keep a value you do not know.</p>

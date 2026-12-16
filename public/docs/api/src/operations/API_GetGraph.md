@@ -1,6 +1,10 @@
 # GetGraph
 
 <p>Retrieve one graph.</p>
+<p><code>generation</code>, the counts and the sizes are the last reported ones, not
+live. They can lag recent synchronous writes, so a newly written graph can
+report zero nodes and edges and no sizes while queries already return its
+data. To count what the graph holds now, query it with <a href="../operations/API_ExecuteQuery.md">ExecuteQuery</a>.</p>
 
 Protocol: <code>crucibleJson</code>.
 
@@ -17,7 +21,7 @@ Protocol: <code>crucibleJson</code>.
 ```http
 GET /v1/organizations/{organizationId}/graphs/{graphId} HTTP/1.1
 Authorization: Bearer {token}
-Leyline-Version: 2026-09-04
+Leyline-Version: 2026-12-15
 ```
 
 <code>Leyline-Version</code> names the release this page describes. A request without it is refused with HTTP 400, except for a sender-signed operation, which is served at the current release.

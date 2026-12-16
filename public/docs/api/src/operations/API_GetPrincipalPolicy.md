@@ -1,8 +1,8 @@
 # GetPrincipalPolicy
 
 <p>Get the organization's credential admission rules.
-Existing keys keep their expiry until it is next edited. The lifetime cap
-is measured from creation and covers account and account-less keys.</p>
+The cap measures each service-account key's lifetime from creation.
+Existing keys keep their expiry until it is next edited.</p>
 
 Protocol: <code>crucibleJson</code>.
 
@@ -19,7 +19,7 @@ Protocol: <code>crucibleJson</code>.
 ```http
 GET /v1/organizations/{organizationId}/principal-policy HTTP/1.1
 Authorization: Bearer {token}
-Leyline-Version: 2026-09-04
+Leyline-Version: 2026-12-15
 ```
 
 <code>Leyline-Version</code> names the release this page describes. A request without it is refused with HTTP 400, except for a sender-signed operation, which is served at the current release.

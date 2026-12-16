@@ -18,7 +18,7 @@ Protocol: <code>crucibleJson</code>.
 ```http
 GET /v1/organizations/{organizationId}/graphs/{graphId}/exports/{exportId} HTTP/1.1
 Authorization: Bearer {token}
-Leyline-Version: 2026-09-04
+Leyline-Version: 2026-12-15
 ```
 
 <code>Leyline-Version</code> names the release this page describes. A request without it is refused with HTTP 400, except for a sender-signed operation, which is served at the current release.
@@ -103,6 +103,14 @@ Retry-After: 2
     },
     "format": "jsonl",
     "id": "x_01jc5xa3b4c5d6e7f8g9h0jkmn",
+    "progress": {
+      "edges": 0,
+      "nodes": 120
+    },
+    "snapshotCounts": {
+      "edges": 850,
+      "nodes": 500
+    },
     "status": "running",
     "updatedAt": "2026-11-18T09:31:00Z"
   }

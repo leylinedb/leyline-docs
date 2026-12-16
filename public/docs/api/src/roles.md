@@ -227,6 +227,7 @@ Allows (each entry describes one authorization clause; other clauses and assignm
 - [PutGraphGroupMembership](operations/API_PutGraphGroupMembership.md) at <code>allGraphs</code>, <code>graph</code>.
 - [PutGraphHistoryPolicy](operations/API_PutGraphHistoryPolicy.md) at <code>allGraphs</code>, <code>graph</code>.
 - [RevertGraph](operations/API_RevertGraph.md) at <code>allGraphs</code>, <code>graph</code>.
+- [TestExportDestination](operations/API_TestExportDestination.md) at <code>allGraphs</code>, <code>graph</code>.
 - [UpdateGraph](operations/API_UpdateGraph.md) at <code>allGraphs</code>, <code>graph</code>.
 
 #### GraphHistory

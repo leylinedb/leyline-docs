@@ -22,7 +22,7 @@ Protocol: <code>crucibleJson</code>.
 ```http
 GET /v1/organizations/{organizationId}/role-bindings?principalType={principalType}&principalId={principalId}&scopeType={scopeType}&scopeId={scopeId}&nextToken={nextToken}&maxResults={maxResults} HTTP/1.1
 Authorization: Bearer {token}
-Leyline-Version: 2026-09-04
+Leyline-Version: 2026-12-15
 ```
 
 <code>Leyline-Version</code> names the release this page describes. A request without it is refused with HTTP 400, except for a sender-signed operation, which is served at the current release.
@@ -33,7 +33,7 @@ Leyline-Version: 2026-09-04
 |---|---|---|---|---|---|---|
 | <code>organizationId</code> | <code>path: organizationId</code> | [OrganizationId](../shapes/OrganizationId.md) | Yes | — | length: <code>{&quot;max&quot;:28,&quot;min&quot;:28}</code>; pattern: <code>&quot;^o_[0-9a-hjkmnp-tv-z]{26}$&quot;</code> | <p>The organization that owns the requested resources.</p>  |
 | <code>principalType</code> | <code>query: principalType</code> | [PrincipalType](../shapes/PrincipalType.md) | No | — | — | <p>The principal type to filter or address. Supply principalId with it.</p>  |
-| <code>principalId</code> | <code>query: principalId</code> | [PrincipalId](../shapes/PrincipalId.md) | No | — | length: <code>{&quot;max&quot;:64,&quot;min&quot;:1}</code>; pattern: <code>&quot;^[A-Za-z0-9][A-Za-z0-9_-]*$&quot;</code> | <p>The user or API key identifier. Supply principalType with it.</p>  |
+| <code>principalId</code> | <code>query: principalId</code> | [PrincipalId](../shapes/PrincipalId.md) | No | — | length: <code>{&quot;max&quot;:64,&quot;min&quot;:1}</code>; pattern: <code>&quot;^[A-Za-z0-9][A-Za-z0-9_-]*$&quot;</code> | <p>The principal identifier, typically a user or service account. Supply <code>principalType</code> with it.</p>  |
 | <code>scopeType</code> | <code>query: scopeType</code> | [RoleScopeType](../shapes/RoleScopeType.md) | No | — | — | <p>The scope type to filter by. Supply scopeId with it.</p>  |
 | <code>scopeId</code> | <code>query: scopeId</code> | [RoleScopeId](../shapes/RoleScopeId.md) | No | — | length: <code>{&quot;max&quot;:36,&quot;min&quot;:1}</code>; pattern: <code>&quot;^([*]&#124;[ogh]_[0-9a-hjkmnp-tv-z]{26}&#124;g_[0-9a-hjkmnp-tv-z]{26}_([a-z]{3}-)?[a-z]{3})$&quot;</code> | <p>The scope identifier to filter by. Supply scopeType with it.</p>  |
 | <code>nextToken</code> | <code>query: nextToken</code> | [NextToken](../shapes/NextToken.md) | No | — | length: <code>{&quot;max&quot;:2048,&quot;min&quot;:1}</code>; pattern: <code>&quot;^[A-Za-z0-9_.-]+$&quot;</code> | <p>The token from the previous response. Keep other filters unchanged. Omit it to start from the first page.</p>  |
