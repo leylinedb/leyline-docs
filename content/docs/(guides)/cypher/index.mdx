@@ -9,7 +9,9 @@ Leyline runs an openCypher subset. Send one statement to [ExecuteQuery](/docs/ap
   The pages in this section are the supported surface. [What Leyline refuses](/docs/cypher/refused) is the matching list of constructs, each with the form to write instead.
 </Callout>
 
-Keywords are case-insensitive. Names, labels, relationship types and property names keep the case you write. `//` and `/* */` comments are whitespace. A string uses single or double quotes and has no escape syntax: the quote you opened with ends it.
+Keywords are case-insensitive. Names, labels, relationship types and property names keep the case you write. `//` and `/* */` comments are whitespace.
+
+String literals use single or double quotes. Supported escapes are `\\`, `\'`, `\"`, `\b`, `\f`, `\n`, `\r`, and `\t` (the letters in either case), plus `\uXXXX` and `\UXXXXXXXX` for four and eight hexadecimal digits, respectively. Two `\u` escapes forming a UTF-16 surrogate pair produce one character. Unsupported escapes and lone surrogates raise [ValidationException](/docs/api/types/validation-exception/). String parameter values are taken verbatim.
 
 Use `parameters` for values. A placeholder is `$name`, and the name is ASCII letters, digits and underscores. The same parameter map accepts strings, booleans, null, signed 64-bit integers, finite floats and nested lists of those. An object is rejected before the statement runs.
 

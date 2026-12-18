@@ -17,18 +17,64 @@ Write-token replay is guaranteed for at least eight hours. Save the receipt and 
 
 ## Submit a background job
 
-Use [CreateQueryJob](/docs/api/create-query-job/) for a read or algorithm. For example, with the quickstart's `client` and `target`:
+Use [CreateQueryJob](/docs/api/create-query-job/) for a read or algorithm. To try a read job, install the SDK and set `LEYLINE_ORGANIZATION_ID` and `LEYLINE_TOKEN` as shown in the [quickstart](/docs/quickstart/). Set `LEYLINE_GRAPH_ID` to the ID of the graph with the quickstart fixture. Save the script as `query-job.mts` and run `node query-job.mts`.
 
 ```ts
+import { setTimeout as delay } from 'node:timers/promises';
+import { LeylineClient, QueryJobStatus } from '@leylinedb/client';
+
+const organizationId = process.env.LEYLINE_ORGANIZATION_ID;
+const graphId = process.env.LEYLINE_GRAPH_ID;
+const token = process.env.LEYLINE_TOKEN;
+if (!organizationId || !graphId || !token) {
+  throw new Error('Set LEYLINE_ORGANIZATION_ID, LEYLINE_GRAPH_ID, and LEYLINE_TOKEN.');
+}
+
+const client = new LeylineClient({ token });
+const target = { organizationId, graphId };
 const { job } = await client.createQueryJob({
   ...target,
-  query: "CALL pagerank({writeProperty: 'rank', edgeType: 'FOLLOWS'})",
+  query: 'MATCH (p:Person) RETURN p.key AS key ORDER BY key LIMIT 5',
 });
-console.log(job.id);
+const request = { ...target, jobId: job.id };
+console.log('Query job ID', request.jobId);
+
+const deadline = Date.now() + 60_000;
+let waitMs = 500;
+for (;;) {
+  const remainingMs = deadline - Date.now();
+  if (remainingMs <= 0) {
+    throw new Error(`Timed out waiting for query job ${request.jobId}. Check GetQueryJob for its status.`);
+  }
+
+  const { job: current, retryAfterSeconds } = await client.getQueryJob(request, { timeoutMs: remainingMs });
+  if (current.status === QueryJobStatus.SUCCEEDED) break;
+  if (current.status === QueryJobStatus.FAILED) {
+    throw new Error(`Query job ${request.jobId} failed: ${current.failureReason ?? 'unknown reason'}`);
+  }
+  if (current.status === QueryJobStatus.CANCELLED) {
+    throw new Error(`Query job ${request.jobId} was cancelled.`);
+  }
+
+  const pauseMs = Math.max(waitMs, (retryAfterSeconds ?? 0) * 1000);
+  await delay(Math.min(pauseMs, Math.max(0, deadline - Date.now())));
+  waitMs = Math.min(waitMs * 2, 4000);
+}
+
+let nextToken: string | undefined;
+do {
+  const page = await client.listQueryJobResults({
+    ...request,
+    maxResults: 1,
+    ...(nextToken === undefined ? {} : { nextToken }),
+  });
+  console.log(page.columns, page.rows);
+  nextToken = page.nextToken;
+} while (nextToken !== undefined);
 ```
 
-1. Poll [GetQueryJob](/docs/api/get-query-job/) with that ID while `queued` or `running`. If it ends `failed`, inspect `failureReason`.
-2. After `succeeded`, fetch a read job's rows with [ListQueryJobResults](/docs/api/list-query-job-results/) and follow `nextToken`. Results expire 24 hours after completion.
-3. For an algorithm that writes properties, read the property with a separate Cypher query after success. See [Graph algorithms](/docs/cypher/algorithms/) for the committed generation and result details.
+Poll [GetQueryJob](/docs/api/get-query-job/) while the job is `queued` or `running`. The terminal states are `succeeded`, `failed`, and `cancelled`. After `succeeded`, fetch a read job's rows with [ListQueryJobResults](/docs/api/list-query-job-results/). Pass each `nextToken` into the next request until the response omits it. Results expire 24 hours after completion.
+
+For an algorithm that writes properties, read the property with a separate Cypher query after success. See [Graph algorithms](/docs/cypher/algorithms/) for the committed generation and result details.
 
 Use [CancelQueryJob](/docs/api/cancel-query-job/) to stop an unfinished job. Check the final job status before submitting dependent work.
