@@ -15,10 +15,22 @@ ada,Person,Ada
 grace,Person,Grace
 ```
 
-Use the `client` from the [quickstart](/docs/quickstart/) and a separate empty graph. Set `target` to an object containing its `organizationId` and `graphId`.
+Install the SDK and set `LEYLINE_ORGANIZATION_ID` and `LEYLINE_TOKEN` as shown in the [quickstart](/docs/quickstart/). Set `LEYLINE_GRAPH_ID` to the ID of a separate empty graph. Save the script as `import-people.mts` alongside `people.csv` and run `node import-people.mts` from that directory.
 
 ```ts
-const { readFile } = await import('node:fs/promises');
+import { readFile } from 'node:fs/promises';
+import { setTimeout as delay } from 'node:timers/promises';
+import { ImportStatus, LeylineClient } from '@leylinedb/client';
+
+const organizationId = process.env.LEYLINE_ORGANIZATION_ID;
+const graphId = process.env.LEYLINE_GRAPH_ID;
+const token = process.env.LEYLINE_TOKEN;
+if (!organizationId || !graphId || !token) {
+  throw new Error('Set LEYLINE_ORGANIZATION_ID, LEYLINE_GRAPH_ID, and LEYLINE_TOKEN.');
+}
+
+const client = new LeylineClient({ token });
+const target = { organizationId, graphId };
 const fileName = 'people.csv';
 const bytes = await readFile(fileName);
 const reservation = await client.createImport({
@@ -36,10 +48,44 @@ if (!response.ok) throw new Error(`Upload failed: HTTP ${response.status}`);
 
 await client.completeImportFileUpload({ ...job, fileName });
 await client.startImport(job);
-console.log((await client.getImport(job)).import);
+
+const deadline = Date.now() + 60_000;
+let waitMs = 500;
+let generation: bigint;
+for (;;) {
+  const remainingMs = deadline - Date.now();
+  if (remainingMs <= 0) {
+    throw new Error(`Timed out waiting for import ${job.importId}. Check GetImport for its status.`);
+  }
+
+  const { import: current, retryAfterSeconds } = await client.getImport(job, { timeoutMs: remainingMs });
+  if (current.status === ImportStatus.DONE) {
+    if (current.generation === undefined) throw new Error('The import did not return a generation.');
+    generation = current.generation;
+    break;
+  }
+  if (current.status === ImportStatus.FAILED) {
+    if (current.counts) console.error('Import counts', current.counts);
+    throw new Error(`Import ${job.importId} failed: ${current.failureReason ?? 'unknown reason'}`);
+  }
+  if (current.status === ImportStatus.CANCELLED) {
+    throw new Error(`Import ${job.importId} was cancelled.`);
+  }
+
+  const pauseMs = Math.max(waitMs, (retryAfterSeconds ?? 0) * 1000);
+  await delay(Math.min(pauseMs, Math.max(0, deadline - Date.now())));
+  waitMs = Math.min(waitMs * 2, 4000);
+}
+
+const result = await client.executeQuery({
+  ...target,
+  query: 'MATCH (p:Person) RETURN p.key AS key, p.name AS name LIMIT 5',
+  readView: { atLeastGeneration: generation },
+});
+console.log(result.columns, result.rows);
 ```
 
-Poll [GetImport](/docs/api/get-import/) with backoff until `done`. Then run `MATCH (p:Person) RETURN p.key, p.name LIMIT 5` to verify the two rows. On `failed`, inspect the failure reason and error report. [CancelImport](/docs/api/cancel-import/) can stop an import before graph publication.
+Poll [GetImport](/docs/api/get-import/) until it reports a terminal state. On `done`, the verification query should return the two people. On `failed`, inspect `failureReason` and the counts, including `rowsRead` and `rowsRefused` when available. [CancelImport](/docs/api/cancel-import/) can stop an import before graph publication and place it in the terminal `cancelled` state.
 
 For a multipart upload, use the returned part URLs and `partSizeBytes`. Send each missing part to its listed URL and call [CompleteImportFileUpload](/docs/api/complete-import-file-upload/) before starting the job. If URLs expire, [StartImportFileUpload](/docs/api/start-import-file-upload/) returns fresh URLs for the missing parts.
 

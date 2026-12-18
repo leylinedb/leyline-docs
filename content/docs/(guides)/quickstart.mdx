@@ -3,7 +3,7 @@ title: Quickstart
 description: Create a graph, write a small fixture, and read it back with the TypeScript SDK.
 ---
 
-Create a disposable graph in a test organization with `@leylinedb/client@{{sdk.ts.version}}` and API release `{{api.version}}`. Use Node.js 22 or later. The same calls are in the [Python SDK](/docs/sdk/python/) (`leylinedb` on PyPI) and the [Rust SDK](/docs/sdk/rust/) (`leylinedb` on crates.io).
+Create a disposable graph in a test organization with `@leylinedb/client@{{sdk.ts.version}}` and API release `{{api.version}}`. Use Node.js 22.18 or later. The same calls are in the [Python SDK](/docs/sdk/python/) (`leylinedb` on PyPI) and the [Rust SDK](/docs/sdk/rust/) (`leylinedb` on crates.io).
 
 ## Set up the organization and key
 
@@ -84,6 +84,6 @@ const result = await client.executeQuery({
 console.log(result.columns, result.rows);
 ```
 
-Run `node --experimental-strip-types quickstart.mts`. Expect columns `source` and `target` and one row with `ada` and `grace`. The generation bound makes the read include the completed write.
+Run `node quickstart.mts`. Expect columns `source` and `target` and one row with `ada` and `grace`. The generation bound makes the read include the completed write.
 
 When finished, delete the disposable graph in the console or use [DeleteGraph](/docs/api/delete-graph/). Revoke the tutorial key if you no longer need it.
