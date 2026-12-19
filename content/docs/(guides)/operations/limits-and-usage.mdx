@@ -8,7 +8,8 @@ description: Respond to API errors and interpret metered organization usage.
 - For throttling, follow the retry delay when the service provides one and use exponential backoff with jitter. Check `quotaCode` when present to identify the limit.
 - For a capacity quota that remains exhausted, inspect the resource and the operation's error details before retrying.
 - For a validation or access error, correct the request or check the key's role binding. A retry with the same invalid input still fails.
-- For a lost connection or a retryable server error, retry a read, an idempotent operation, or an operation protected by a stable token. Reuse the original `clientToken` and inputs. Record `x-request-id` when reporting API failures.
+- For a lost connection or a retryable server error, retry a read, an idempotent operation, or an operation protected by a stable token. Reuse the original `clientToken` and inputs. Closing an HTTP connection or aborting a synchronous [ExecuteQuery](/docs/api/execute-query/) request does not cancel server-side execution or roll back an admitted write; retry with the original `clientToken` to determine whether the write committed. Record `x-request-id` when reporting API failures.
+- For [ConflictException](/docs/api/types/conflict-exception/), inspect `reason` before retrying. Temporary conflicts (`concurrentModification`, `writeOutcomeUnknown`, `materializationPending`, `compactionPending`) can be retried with the original `clientToken` and inputs, following `Retry-After` with jitter. Final write refusals (`writeConflict`, `processingExhausted`) apply nothing and spend the write's `clientToken`, so submit the write again with a new `clientToken`.
 
 See the [HTTP SDK guide](/docs/sdk/http/) for headers and error fields. Check each operation's reference for its errors and limits.
 

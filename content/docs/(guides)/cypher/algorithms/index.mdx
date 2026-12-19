@@ -1,6 +1,6 @@
 ---
 title: Algorithms
-description: PageRank, components, label propagation, breadth-first search and clustering, as query jobs.
+description: PageRank, components (WCC, SCC), community detection (label propagation, Louvain), breadth-first search, k-core, and clustering, as query jobs.
 ---
 
 An algorithm call writes a number onto a node property. It does not return rows. Submit it to [CreateQueryJob](/docs/api/create-query-job/) and poll [GetQueryJob](/docs/api/get-query-job/) until the job succeeds or fails. [ExecuteQuery](/docs/api/execute-query/) refuses the same statement.
@@ -15,7 +15,7 @@ A write job needs a `clientToken`. Retry the same token and the same body. The t
 CALL pagerank({ writeProperty: 'rank', edgeType: 'FOLLOWS' })
 ```
 
-When the job succeeds, `result.nodeProperty` names the property, its scalar type, how many nodes were written, the generation the algorithm read, and `manifestGeneration`, the first generation that contains the complete property. Read it with ExecuteQuery and pass that generation as `readView.atLeastGeneration`.
+When the job succeeds, `result.nodeProperty` names the property, its scalar type, how many nodes were written, `computedFromGeneration` (the generation the algorithm read), and `generation` (the first generation guaranteed to contain the complete property). Read it with ExecuteQuery and pass `generation` as `readView.atLeastGeneration`.
 
 ```cypher
 MATCH (a)
@@ -24,17 +24,20 @@ ORDER BY a.rank DESC
 LIMIT 10
 ```
 
-`summary` carries the bounded facts for that algorithm: `completedIterations` for PageRank and label propagation, `componentCount` for weakly connected components, `triangleCount` for local clustering coefficient.
+`summary` carries the bounded facts for that algorithm: `completedIterations` for PageRank and label propagation, `componentCount` for weakly connected components, `triangleCount` for local clustering coefficient, and `notice` when an algorithm finishes early with partial hierarchy levels.
 
 | Call | Writes | Page |
 | --- | --- | --- |
-| `pagerank` | float rank of every node | [PageRank](/docs/cypher/algorithms/pagerank) |
+| `pagerank` | float rank of every node (supports optional `source` or `sources` for personalized PageRank) | [PageRank](/docs/cypher/algorithms/pagerank) |
 | `wcc` | integer shared by each weakly connected component | [Weakly connected components](/docs/cypher/algorithms/wcc) |
+| `scc` | integer canonical directed strongly connected component ID | See [CreateQueryJob](/docs/api/create-query-job/) |
 | `cdlp`, also `label_propagation` | integer community label | [Label propagation](/docs/cypher/algorithms/label-propagation) |
+| `louvain` | integer community ID (smallest node ID in each community in the undirected graph) | See [CreateQueryJob](/docs/api/create-query-job/) |
 | `bfs` | integer hop distance from `source` | [Breadth-first search](/docs/cypher/algorithms/bfs) |
 | `lcc` | float local clustering coefficient | [Local clustering coefficient](/docs/cypher/algorithms/lcc) |
+| `kcore` | integer coreness in the simple undirected graph | See [CreateQueryJob](/docs/api/create-query-job/) |
 
-Weighted shortest paths and Louvain are not calls. `cdlp` is label propagation, not Louvain.
+Weighted shortest paths are not supported. `cdlp` (`label_propagation`) runs label propagation, while `louvain` runs Louvain community detection on the undirected graph.
 
 ## How large a graph
 

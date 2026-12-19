@@ -97,6 +97,27 @@ function ioOwners(d: Description) {
   return owners;
 }
 
+const SAFE_PART = /^[A-Za-z0-9_.-]+$/;
+
+function hasShapePart(d: Description, shape: Shape, part: string): boolean {
+  if (!SAFE_PART.test(part)) return false;
+  if (shape.members?.some((m) => m.name === part)) return true;
+  if (shape.values?.some((v) => v.name === part)) return true;
+  if (part.includes('.')) {
+    let current: Shape | undefined = shape;
+    for (const segment of part.split('.')) {
+      if (!current) return false;
+      const member: Member | undefined = current.members?.find((m) => m.name === segment);
+      if (!member) return false;
+      current = d.shapes[member.target];
+      if (current?.kind === 'list') current = d.shapes[current.members[0]?.target ?? ''];
+      else if (current?.kind === 'map') current = d.shapes[current.members.find((m) => m.name === 'value')?.target ?? ''];
+    }
+    return true;
+  }
+  return false;
+}
+
 /**
  * Where a doc link's target lives on this site. `ref` is the absolute id
  * Crucible puts in `data-crucible-ref`: the service, an operation, a
@@ -111,14 +132,20 @@ export function refUrl(d: Description, ref: string, opId?: string): string | und
   const resource = d.resources[ref];
   if (resource) return resourceUrl(resource);
 
-  const [shapeId, part] = ref.split('$');
-  const named = opId ? d.operations[opId] : undefined;
-  const owner = named
-    ? { op: named, side: named.output === shapeId ? ('response' as const) : ('request' as const) }
-    : ioOwners(d).get(shapeId);
-  if (owner) return `${operationUrl(owner.op)}#${part ? fieldId(owner.side, part) : owner.side}`;
+  const parts = ref.split('$');
+  if (parts.length > 2) return undefined;
+  const [shapeId, part] = parts;
   const shape = d.shapes[shapeId];
-  if (!shape || !hasPage(d, shape)) return undefined;
+  if (!shape) return undefined;
+  if (part !== undefined && !hasShapePart(d, shape, part)) return undefined;
+
+  const named = opId ? d.operations[opId] : undefined;
+  const owner =
+    named && (named.input === shapeId || named.output === shapeId)
+      ? { op: named, side: named.output === shapeId ? ('response' as const) : ('request' as const) }
+      : ioOwners(d).get(shapeId);
+  if (owner) return `${operationUrl(owner.op)}#${part ? fieldId(owner.side, part) : owner.side}`;
+  if (!hasPage(d, shape)) return undefined;
   return part ? `${shapeUrl(shape)}#${fieldId('m', part)}` : shapeUrl(shape);
 }
 
@@ -131,6 +158,15 @@ function unescapeAttribute(value: string): string {
     .replace(/&lt;/g, '<')
     .replace(/&gt;/g, '>')
     .replace(/&amp;/g, '&');
+}
+
+function escapeAttribute(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
 }
 
 /**
@@ -146,7 +182,7 @@ export function linkProse(d: Description, html: string): string {
     if (!url) return inner;
     // A bare name reads as code; a link with its own words stays prose.
     const label = /^[A-Za-z_][\w.$]*$/.test(inner) ? `<code>${inner}</code>` : inner;
-    return `<a href="${url}">${label}</a>`;
+    return `<a href="${escapeAttribute(url)}">${label}</a>`;
   });
 }
 

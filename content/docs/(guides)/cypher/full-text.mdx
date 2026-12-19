@@ -5,7 +5,7 @@ description: CALL fulltext.search runs in ExecuteQuery against one full-text ind
 
 `CALL fulltext.search` runs inside [ExecuteQuery](/docs/api/execute-query/), synchronously. It is not a [query job](/docs/api/create-query-job/). The call is the whole statement. [Calls](/docs/cypher/calls) covers what cannot follow it.
 
-The graph needs a full-text index on a node property, created with [CreateIndex](/docs/api/create-index/) and `indexType` `FULL_TEXT`. Search does not scan a property that has no text index. An index that is still building returns a conflict.
+The graph needs a full-text index on a node property, created with [CreateIndex](/docs/api/create-index/) and `indexType` `"fullText"`. Search does not scan a property that has no text index. An index that is still building returns a conflict.
 
 ```cypher
 CALL fulltext.search({

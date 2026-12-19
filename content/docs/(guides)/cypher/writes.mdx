@@ -19,9 +19,9 @@ CREATE (a:Person {key: 'alice', city: 'paris'})
 
 `CREATE` and `MERGE` require `{key: '...'}` on every node, unless the graph derives keys from a declared layout. On that kind of graph, set the layout properties and omit `key`. The error names them.
 
-`CREATE` upserts. The same key writes the same node: labels in the pattern are added, and properties in the pattern are set. A second `CREATE` does not insert a duplicate.
+`CREATE` requires unused node keys: creating a node whose key already exists returns [ConflictException](/docs/api/types/conflict-exception/) (`keyAlreadyExists`) and applies nothing. Use `MERGE` to match or upsert an existing node (for example, when attaching a relationship to an existing endpoint).
 
-`SET a.key = 'alice-2'` renames the node. `REMOVE a.key` is refused. Delete the node, or rename it.
+`SET a.key = 'alice-2'` renames the node; renaming onto a key another node already holds returns [ConflictException](/docs/api/types/conflict-exception/) (`keyAlreadyExists`). `REMOVE a.key` is refused. Delete the node, or rename it.
 
 ## CREATE
 
@@ -31,7 +31,7 @@ CREATE (a:Person {key: 'alice'})-[:FOLLOWS {since: 2020}]->(b:Person {key: 'bob'
 
 Each relationship is one hop, has one type, and has a direction. An undirected pattern is refused. A variable-length pattern is refused. An edge with no type is refused.
 
-Labels in the pattern are added. They do not replace labels the node already has.
+If any node key in the pattern already exists, `CREATE` returns [ConflictException](/docs/api/types/conflict-exception/) (`keyAlreadyExists`) and writes nothing. Use `MERGE` when any endpoint may already exist.
 
 ## MERGE
 
@@ -43,7 +43,7 @@ ON MATCH SET a.seen = $seen
 
 `MERGE` matches when every node key already exists and every relationship in the pattern is already present. `ON CREATE SET` runs when it does not. `ON MATCH SET` runs when it does. Each of those clauses appears at most once, in either order. Their values are literals or parameters.
 
-Without `ON CREATE` or `ON MATCH`, `MERGE` is the `CREATE` upsert.
+Without `ON CREATE` or `ON MATCH`, `MERGE` upserts: missing nodes and relationships are created, and on an existing node labels in the pattern are added (without replacing existing labels) and properties in the pattern are set.
 
 The relationship rules are the `CREATE` rules: one directed, typed hop.
 

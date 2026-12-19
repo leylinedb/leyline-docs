@@ -15,18 +15,14 @@ export const metadata: Metadata = {
     ],
     apple: '/apple-touch-icon.png',
   },
-  // The docs are one scaffolding page so far. robots.txt keeps crawlers from
-  // fetching them, but a page that is linked from somewhere else can still be
-  // indexed without ever being crawled - this is the half that actually keeps
-  // it out of results. Remove both when the docs are written.
-  robots: { index: false, follow: false },
 };
 
 export default function Layout({ children }: { children: ReactNode }) {
   return (
     <html lang="en" className="dark" data-docs-section="request" style={{ colorScheme: 'dark' }} suppressHydrationWarning>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: "try{let r=document.documentElement;r.dataset.docsExplorer=localStorage.getItem('leyline.docs.explorer')==='closed'?'closed':'open';let w=Number(localStorage.getItem('leyline.docs.explorer.width'));if(Number.isFinite(w)&&w>=240&&w<=480)r.style.setProperty('--docs-sidebar-width',w+'px');r.dataset.docsSection=['request','response','errors','examples','code'].find(s=>location.hash==='#'+s||location.hash.startsWith('#'+s+'-'))||'request';let t=localStorage.getItem('theme');if(!t){let lt=localStorage.getItem('leyline-theme');if(lt==='light'||lt==='dark')localStorage.setItem('theme',lt)}}catch{}" }} />
+        {/* Static same-origin script (rather than inline) for strict script-src 'self' CSP compatibility. */}
+        <script src="/docs/boot.js" />
       </head>
       <body className="flex flex-col min-h-screen">
         <RootProvider

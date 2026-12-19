@@ -105,9 +105,9 @@ Null is the largest sort value: ascending puts it last, descending puts it first
 
 ## Paging
 
-`SKIP` and `LIMIT` offset into the result. For a stable page through an ordered read, [ExecuteQuery](/docs/api/execute-query/) accepts `paginationMode: "KEYSET"`.
+`SKIP` and `LIMIT` offset into the result. For a stable page through an ordered read, [ExecuteQuery](/docs/api/execute-query/) accepts `paginationMode: "keyset"`.
 
-A keyset query orders by one to four stored properties, sets `LIMIT` from 1 to 100, and has no `SKIP`. A single property needs a ready index scoped to the node's label. Several properties need a ready index in that property order and those directions. Pass `nextToken` back with the same statement, parameters and read view. The token holds the page to the generation of the first request and expires 15 minutes after that request.
+Use `pageSize` (1 to 100, default 100) to set the maximum rows returned in one page. `LIMIT`, when present, caps the total rows returned across all pages; omit `LIMIT` to page to the end. A keyset query has no `SKIP` and orders by one to four stored properties (or runs a single-hop read anchored by a node's `{key: ...}` — see [ExecuteQuery](/docs/api/execute-query/)). A single property needs a ready index scoped to the node's label. Several properties need a ready index in that property order and those directions. Pass `nextToken` back with the same statement, parameters, read view, and `paginationMode`. The token holds the page to the generation of the first request and expires 15 minutes after that request.
 
 ## EXPLAIN
 
