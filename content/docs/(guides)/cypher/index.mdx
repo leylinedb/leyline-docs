@@ -26,7 +26,7 @@ Use `parameters` for values. A placeholder is `$name`, and the name is ASCII let
 | Writes | `CREATE`, `MERGE`, `SET`, `REMOVE`, `DELETE`, `DETACH DELETE` | [Writes](/docs/cypher/writes) |
 | Calls | `CALL` is the whole statement. No `YIELD` | [Calls](/docs/cypher/calls) |
 | Full-text search | `CALL fulltext.search` on a query | [Full-text search](/docs/cypher/full-text) |
-| Algorithms | `CALL pagerank`, `wcc`, `cdlp`, `bfs`, `lcc` as jobs | [Algorithms](/docs/cypher/algorithms) |
+| Algorithms | `CALL pagerank`, `wcc`, `scc`, `cdlp`, `louvain`, `bfs`, `lcc`, `kcore` as jobs | [Algorithms](/docs/cypher/algorithms) |
 
 To read a retained generation, pass `readView: { generation }` to [ExecuteQuery](/docs/api/execute-query/).
 
@@ -44,7 +44,7 @@ These bounds are enforced. Crossing one returns [ValidationException](/docs/api/
 | Variable-length hops | 1 to 10,000. An omitted upper bound is 10,000 |
 | Expression nesting | 128 levels |
 | Labels on one node | 64 |
-| Keyset page | `LIMIT` 1 to 100, one to four `ORDER BY` keys, no `SKIP` |
+| Keyset page | `pageSize` 1 to 100 (default 100), one to four `ORDER BY` keys, no `SKIP`; `LIMIT` caps total rows across all pages |
 
 A query that passes these bounds and still runs too long returns `queryTimeout`. A query that passes the row bound returns `rowLimitExceeded`. Work already read is billed. The request fields, including keyset paging, are on [ExecuteQuery](/docs/api/execute-query/).
 
@@ -54,7 +54,7 @@ These parse and run. The answer is Leyline's, and each one is specified on the p
 
 * A variable-length walk returns one row per distinct endpoint, not one row per path. [Patterns](/docs/cypher/patterns).
 * The node's identity is its `key` string. There is no internal id on the wire. [Writes](/docs/cypher/writes).
-* `ORDER BY` treats null as the largest value. `NaN` fails every comparison except `<>`, and sorts after every other float. [Values](/docs/cypher/values).
-* Integer arithmetic wraps at 64 bits. Division or remainder by zero is an error. [Values](/docs/cypher/values).
+* `ORDER BY` treats null as the largest value. Non-finite floats (`NaN`, `Infinity`) are refused with [ValidationException](/docs/api/types/validation-exception/) rather than stored or sorted. [Values](/docs/cypher/values).
+* Signed 64-bit integer overflow, division or remainder by zero, and non-finite float results return [ValidationException](/docs/api/types/validation-exception/) rather than wrapping or producing `NaN`. [Values](/docs/cypher/values).
 * A write stands alone. `RETURN` after `CREATE`, `MERGE`, `SET`, `REMOVE` or `DELETE` is refused. [Writes](/docs/cypher/writes).
 * `CALL` takes the invocation only. `YIELD` is refused. Algorithm calls are jobs and write a property instead of returning rows. [Calls](/docs/cypher/calls) and [Algorithms](/docs/cypher/algorithms).

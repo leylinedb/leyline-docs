@@ -7,13 +7,173 @@
 //   node scripts/check-reference.mjs --if-present  passes when there is none at all,
 //                                                  for a checkout made before the first release
 import { appendFileSync, existsSync, lstatSync, readFileSync, readdirSync } from 'node:fs';
-import { join } from 'node:path';
 
 const DATA = ['changes.json', 'describe.json', 'openapi.json', 'sdks.json'];
 const DOWNLOADS = [...DATA, 'llms.txt', 'llms-full.txt'];
 const INPUTS = 'api';
 const SERVED = 'public/docs/api';
 const INVENTORY = `${INPUTS}/.crucible`;
+
+// Allowlist for Crucible-generated HTML rendered with dangerouslySetInnerHTML.
+// Any unexpected tag, attribute, or URL scheme fails the check before build.
+const ALLOWED_HTML_TAGS = new Set([
+  'a', 'b', 'blockquote', 'br', 'code', 'dd', 'del', 'dl', 'dt',
+  'em', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'hr', 'i', 'li', 'ol',
+  'p', 'pre', 'span', 'strong', 'sub', 'sup', 'table', 'tbody',
+  'td', 'tfoot', 'th', 'thead', 'tr', 'ul',
+]);
+
+const ALLOWED_HTML_ATTRS = {
+  a: new Set(['href', 'data-crucible-ref', 'data-crucible-operation', 'title']),
+  code: new Set(['class']),
+  th: new Set(['align']),
+  td: new Set(['align']),
+};
+
+const ALLOWED_HREF_SCHEMES = new Set(['https', 'http']);
+const SAFE_REF_PART = /^[A-Za-z0-9_.-]+$/;
+const SAFE_CODE_CLASS = /^language-[A-Za-z0-9_+-]+$/;
+const SAFE_ALIGN = new Set(['left', 'right', 'center']);
+
+function decodeEntities(value) {
+  return value.replace(/&(#x[0-9a-f]+|#[0-9]+|[a-z]+);?/gi, (match, entity) => {
+    const lower = entity.toLowerCase();
+    if (lower.startsWith('#x')) {
+      const code = Number.parseInt(lower.slice(2), 16);
+      return Number.isFinite(code) && code >= 0 && code <= 0x10ffff ? String.fromCodePoint(code) : match;
+    }
+    if (lower.startsWith('#')) {
+      const code = Number.parseInt(lower.slice(1), 10);
+      return Number.isFinite(code) && code >= 0 && code <= 0x10ffff ? String.fromCodePoint(code) : match;
+    }
+    switch (lower) {
+      case 'amp': return '&';
+      case 'lt': return '<';
+      case 'gt': return '>';
+      case 'quot': return '"';
+      case 'apos': return "'";
+      case 'colon': return ':';
+      case 'tab': return '\t';
+      case 'newline': return '\n';
+      default: return match;
+    }
+  });
+}
+
+function isAllowedHref(rawValue) {
+  const decoded = decodeEntities(rawValue);
+  // Strip ASCII control characters and whitespace when checking the scheme,
+  // matching browser URL-parser normalization against obfuscated schemes.
+  const normalized = decoded.replace(/[\u0000-\u0020\u007f]+/g, '');
+  if (!normalized || normalized.startsWith('//')) return false;
+  const scheme = normalized.match(/^([A-Za-z][A-Za-z0-9+.-]*):/);
+  if (scheme) return ALLOWED_HREF_SCHEMES.has(scheme[1].toLowerCase());
+  // Relative URL: must start with `/` or `#` and not contain `:` before path/query/hash.
+  if (normalized.startsWith('/') || normalized.startsWith('#')) return true;
+  return false;
+}
+
+function validateHtmlString(html, location, errors) {
+  let cursor = 0;
+  const tagPattern = /<(\/?)([A-Za-z][A-Za-z0-9-]*)([^<>]*)>/g;
+  for (const match of html.matchAll(tagPattern)) {
+    const before = html.slice(cursor, match.index);
+    if (before.includes('<') || before.includes('>')) {
+      errors.push(`${location}: contains unexpected raw angle bracket or malformed HTML`);
+      return;
+    }
+    cursor = match.index + match[0].length;
+
+    const isClose = match[1] === '/';
+    const tag = match[2].toLowerCase();
+    const rawAttrs = match[3];
+
+    if (!ALLOWED_HTML_TAGS.has(tag)) {
+      errors.push(`${location}: disallowed HTML tag <${isClose ? '/' : ''}${tag}>`);
+      continue;
+    }
+    if (isClose) {
+      if (rawAttrs.trim() !== '') {
+        errors.push(`${location}: closing tag </${tag}> has unexpected attributes`);
+      }
+      continue;
+    }
+
+    const allowedForTag = ALLOWED_HTML_ATTRS[tag] ?? new Set();
+    let rest = rawAttrs.replace(/\/\s*$/, '');
+    const attrPattern = /^\s+([A-Za-z][A-Za-z0-9_:-]*)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'))?/;
+    const seenAttrs = new Set();
+    while (rest.trim().length > 0) {
+      const attrMatch = rest.match(attrPattern);
+      if (!attrMatch) {
+        errors.push(`${location}: malformed attribute on <${tag}> near ${JSON.stringify(rest.slice(0, 40))}`);
+        break;
+      }
+      rest = rest.slice(attrMatch[0].length);
+      const name = attrMatch[1].toLowerCase();
+      const value = attrMatch[2] ?? attrMatch[3];
+      if (value === undefined) {
+        errors.push(`${location}: attribute ${name} on <${tag}> must be quoted`);
+        continue;
+      }
+      if (seenAttrs.has(name)) {
+        errors.push(`${location}: duplicate attribute ${name} on <${tag}>`);
+        continue;
+      }
+      seenAttrs.add(name);
+      if (!allowedForTag.has(name)) {
+        errors.push(`${location}: disallowed attribute ${name} on <${tag}>`);
+        continue;
+      }
+      if (name === 'href' && !isAllowedHref(value)) {
+        errors.push(`${location}: disallowed href URL ${JSON.stringify(value)}`);
+      }
+      if (name === 'data-crucible-ref') {
+        const decodedRef = decodeEntities(value);
+        const parts = decodedRef.split('$');
+        if (parts.length > 2 || (parts.length === 2 && !SAFE_REF_PART.test(parts[1]))) {
+          errors.push(`${location}: invalid data-crucible-ref fragment ${JSON.stringify(decodedRef)}`);
+        }
+      }
+      if (name === 'class' && !SAFE_CODE_CLASS.test(value)) {
+        errors.push(`${location}: disallowed class ${JSON.stringify(value)} on <${tag}>`);
+      }
+      if (name === 'align' && !SAFE_ALIGN.has(value.toLowerCase())) {
+        errors.push(`${location}: disallowed align ${JSON.stringify(value)} on <${tag}>`);
+      }
+    }
+  }
+  const tail = html.slice(cursor);
+  if (tail.includes('<') || tail.includes('>')) {
+    errors.push(`${location}: contains unexpected raw angle bracket or malformed HTML`);
+  }
+}
+
+function validateReferenceHtml(root, label) {
+  const errors = [];
+  let checked = 0;
+  function walk(node, path) {
+    if (!node || typeof node !== 'object') return;
+    if (Array.isArray(node)) {
+      for (let i = 0; i < node.length; i++) walk(node[i], `${path}[${i}]`);
+      return;
+    }
+    for (const [key, value] of Object.entries(node)) {
+      const next = path ? `${path}.${key}` : key;
+      if ((key === 'html' || key === 'noteHtml') && typeof value === 'string') {
+        checked++;
+        validateHtmlString(value, `${label}:${next}`, errors);
+      } else {
+        walk(value, next);
+      }
+    }
+  }
+  walk(root, '');
+  if (errors.length) {
+    fail(`unsafe HTML in ${label} (${errors.length} issue${errors.length === 1 ? '' : 's'}):\n  ${errors.slice(0, 20).join('\n  ')}`);
+  }
+  return checked;
+}
 
 function fail(message) {
   console.error(`API reference check failed: ${message}`);
@@ -110,5 +270,10 @@ const absent = [...listed].filter((path) => !present.has(path)).sort();
 if (unlisted.length) fail(`${INVENTORY} does not list ${unlisted.slice(0, 5).join(', ')}${unlisted.length > 5 ? ` and ${unlisted.length - 5} more` : ''}`);
 if (absent.length) fail(`${INVENTORY} lists ${absent.slice(0, 5).join(', ')}${absent.length > 5 ? ` and ${absent.length - 5} more` : ''}, which ${absent.length === 1 ? 'is' : 'are'} missing`);
 
-console.log(`API reference ${packageVersion}: API version ${describe.service.version}, ${Object.keys(sdks.sdks).length} SDKs, ${present.size} files.`);
+const htmlFieldsChecked =
+  validateReferenceHtml(describe, `${INPUTS}/describe.json`) +
+  validateReferenceHtml(sdks, `${INPUTS}/sdks.json`) +
+  validateReferenceHtml(changes, `${INPUTS}/changes.json`);
+
+console.log(`API reference ${packageVersion}: API version ${describe.service.version}, ${Object.keys(sdks.sdks).length} SDKs, ${present.size} files, ${htmlFieldsChecked} HTML fields validated.`);
 output(true);

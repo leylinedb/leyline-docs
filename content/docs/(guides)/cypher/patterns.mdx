@@ -62,7 +62,7 @@ RETURN length(p)
 
 Name a path with `p =` in front of the pattern. `length(p)`, `nodes(p)` and `relationships(p)` read that walk in the same `MATCH`. They are not available on a column passed through `WITH`. `nodes` returns the keys along the walk. `relationships` returns the relationship types, not relationship objects. `type(r)` reads one relationship, not a path.
 
-Returning the path itself yields a list of relationship objects, in walk order. The shape is on [Values](/docs/cypher/values).
+Returning the path itself yields a tagged-union `ResultValue` of the form `{"path": {"nodes": [...], "relationships": [...]}}`, where `nodes` lists the node keys and `relationships` lists the relationship objects in walk order. The full shape is on [Values](/docs/cypher/values).
 
 ## Branches
 

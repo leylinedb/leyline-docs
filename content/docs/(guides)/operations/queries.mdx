@@ -7,13 +7,17 @@ Use [ExecuteQuery](/docs/api/execute-query/) for bounded reads and writes. Pass 
 
 ## Read and page through results
 
-Pair each array in `rows` with the names in `columns`. Add a `LIMIT` to small interactive reads. For ordered paging, use `paginationMode: 'keyset'` with a compatible `ORDER BY`, `LIMIT`, and ready index. [CreateIndex](/docs/api/create-index/) and [GetIndex](/docs/api/get-index/) create an index and report when it is ready. Repeat the same request with the returned `nextToken`. Pages read the same committed snapshot and the token expires 15 minutes after the first page.
+Pair each array in `rows` with the names in `columns`. Add a `LIMIT` to small interactive reads. For ordered paging, use `paginationMode: 'keyset'` with a compatible `ORDER BY` and ready index (and no `SKIP`). Set `pageSize` (1 to 100, default 100) to control how many rows each page returns; add `LIMIT` only when you want to cap total rows across all pages. [CreateIndex](/docs/api/create-index/) and [GetIndex](/docs/api/get-index/) create an index and report when it is ready. Repeat the same request with the returned `nextToken`. Pages read the same committed snapshot and the token expires 15 minutes after the first page.
 
 ## Follow an accepted write
 
 Use a unique `clientToken` for each logical write. If a request must be retried, preserve its token and inputs. A synchronous write can return `queued`. That acknowledges durable acceptance into the write-ahead log. Poll [GetWrite](/docs/api/get-write/) with the returned `writeId` until `succeeded` or `rejected`. Submit dependent writes only after success. Reads can use `readView.atLeastGeneration` with the completed `generation` to include the write.
 
 Write-token replay is guaranteed for at least eight hours. Save the receipt and reconcile an unresolved outcome before issuing another logical write. After that window, token recognition can vary. Replaying a committed write returns its generation with empty rows.
+
+A [ConflictException](/docs/api/types/conflict-exception/) with reason `writeConflict` or `processingExhausted` is a final refusal: nothing was applied and the write's `clientToken` is spent. Retrying with that token cannot succeed, so submit the write again with a new `clientToken`. By contrast, keep the original `clientToken` and inputs when retrying a lost response or a temporary conflict such as `concurrentModification`, `writeOutcomeUnknown`, `materializationPending`, or `compactionPending`.
+
+Synchronous [ExecuteQuery](/docs/api/execute-query/) requests have no server-side cancellation. Closing the HTTP connection or aborting the request stops waiting for the response, does not roll back an admitted write (which can still commit), and execution work already performed is still metered. Retry a write with the original `clientToken` to learn its outcome. To cancel work in flight, run it with [CreateQueryJob](/docs/api/create-query-job/) and stop it with [CancelQueryJob](/docs/api/cancel-query-job/).
 
 ## Submit a background job
 

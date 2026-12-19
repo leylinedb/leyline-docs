@@ -1,6 +1,6 @@
 ---
 title: Import data
-description: Load CSV or Parquet into an empty graph from an upload or an S3 prefix.
+description: Load JSONL or CSV into an empty graph from an upload or an S3 prefix.
 ---
 
 Create an empty graph with [CreateGraph](/docs/api/create-graph/). An import builds the first dataset for that graph. Use [Cypher writes](/docs/cypher/writes/) to update an existing dataset.
@@ -94,6 +94,6 @@ For a multipart upload, use the returned part URLs and `partSizeBytes`. Send eac
 1. Call [GetImportConnector](/docs/api/get-import-connector/) for your organization. Create an IAM role in your AWS account using the returned trust policy. Require its external ID and trust the returned principal ARN.
 2. Adapt its read policy to allow listing the intended bucket prefix and fetching objects under it. Place only the intended data files under that prefix. The importer lists the prefix at job start.
 3. Call [TestImportSource](/docs/api/test-import-source/) with `organizationId` and `s3Source`. The source contains `roleArn`, `bucket`, and the chosen `prefix`. Set `region` when the bucket is in another region. Check `accessible` and the sample keys before proceeding.
-4. Call [CreateImport](/docs/api/create-import/) with the graph IDs, `source: { s3: s3Source }`, and `format` set to `csv` or `parquet`. Start the job with [StartImport](/docs/api/start-import/) and check its status as above.
+4. Call [CreateImport](/docs/api/create-import/) with the graph IDs, `source: { s3: s3Source }`, and `format` set to `jsonl` or `csv`. Start the job with [StartImport](/docs/api/start-import/) and check its status as above.
 
-Use one format per import. For Parquet, use the file schema to carry columns and property types. For CSV, the header can declare property types and graph roles such as `:START_ID`, `:END_ID`, and `:TYPE` for relationship files. See [CreateImport](/docs/api/create-import/) for file mappings and format options.
+Use one format per import. For JSONL, provide one JSON object per line: node rows carry `key`, optional `labels`, and flat scalar properties, while edge rows carry `src`, `label` (the relationship type), `dst`, and optional flat scalar properties (exports written in `jsonl` format can be imported unchanged). For CSV, the header can declare property types (such as `year:int`) and graph roles such as `:ID`, `:LABEL`, `:START_ID`, `:END_ID`, and `:TYPE` for node and relationship files. See [CreateImport](/docs/api/create-import/) for file mappings and format options.

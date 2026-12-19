@@ -11,6 +11,8 @@ const config = {
   // handler that renders it.
   ...(process.env.NODE_ENV === 'production' ? { output: 'export' } : {}),
   reactStrictMode: true,
+  // Never emit client-side source maps into the public static export.
+  productionBrowserSourceMaps: false,
 
   // No basePath. The routes live at /docs inside this app already, and its
   // hashed assets stay at /_next - which is what the combined site's

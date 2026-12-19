@@ -25,8 +25,6 @@ import {
 } from "@/components/ui/tooltip"
 import { PanelLeftIcon } from "lucide-react"
 
-const SIDEBAR_COOKIE_NAME = "sidebar_state"
-const SIDEBAR_COOKIE_MAX_AGE = 60 * 60 * 24 * 7
 const SIDEBAR_WIDTH = "16rem"
 const SIDEBAR_WIDTH_MOBILE = "18rem"
 const SIDEBAR_WIDTH_ICON = "3rem"
@@ -77,12 +75,12 @@ function SidebarProvider({
     (value: boolean | ((value: boolean) => boolean)) => {
       const openState = typeof value === "function" ? value(open) : value
       // A controlled sidebar persists its own state (the workbench keeps it
-      // in localStorage), so only the uncontrolled one writes the cookie.
+      // in localStorage). Keep uncontrolled state in React without setting a
+      // site-wide cookie.
       if (setOpenProp) {
         setOpenProp(openState)
       } else {
         _setOpen(openState)
-        document.cookie = `${SIDEBAR_COOKIE_NAME}=${openState}; path=/; max-age=${SIDEBAR_COOKIE_MAX_AGE}`
       }
     },
     [setOpenProp, open]

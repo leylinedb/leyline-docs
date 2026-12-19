@@ -36,8 +36,8 @@ The anchor is already bound, so filters go on the nodes the pattern reaches. A n
 | `123`, `1.5`, `'paris'`, `true`, `false`, `null` | Literals. An integer that does not fit in 64 bits is a parse error. |
 | `$city` | A parameter. |
 | `a.city` | A property, or null when it is absent. `a.key` is the node's key. |
-| `-a.age` | Arithmetic negation. |
-| `+`, `-`, `*`, `/`, `%` | Integer arithmetic stays integral and wraps. Any float operand makes the result a float. `+` also concatenates two strings. |
+| `-a.age` | Arithmetic negation. Signed 64-bit overflow (such as negating `-2^63`) returns [ValidationException](/docs/api/types/validation-exception/). |
+| `+`, `-`, `*`, `/`, `%` | Integer arithmetic stays integral; signed 64-bit overflow, division or remainder by zero, and non-finite float results return [ValidationException](/docs/api/types/validation-exception/). Any float operand makes the result a float. `+` also concatenates two strings. |
 | `[1, a.age, $city]` | A list. A null element is stored as null. |
 | `CASE` | Searched or simple, as below. |
 
@@ -70,7 +70,7 @@ Names are case-insensitive. A null argument makes the call null, except `coalesc
 | `ceil`, `floor`, `round` | number | An integer passes through. A float rounds to a float. `round` takes halfway cases away from zero. |
 | `toString` | boolean, number, or string | The decimal or literal text. A list is refused. |
 | `toInteger` | number or string | An integer. A float truncates toward zero. An unparseable string is null. |
-| `toFloat` | number or string | A float. An unparseable string is null. |
+| `toFloat` | number or string | A finite float. An unparseable or non-finite string is null. |
 | `coalesce` | one or more values | The first argument that is not null, or null when all are. |
 | `labels` | a node variable | Its labels, as a list of strings. An unlabeled node is an empty list. |
 | `keys` | a node or a single relationship | Its property names, sorted. `key` is not a property, and neither are names that start with `__`. |

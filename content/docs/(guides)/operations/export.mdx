@@ -3,8 +3,19 @@ title: Whole-graph export
 description: Write a graph’s contents to an S3 prefix in your account.
 ---
 
-1. Call [CreateExport](/docs/api/create-export/) with the graph IDs, the format, and an S3 destination in the graph’s home region.
+Export writes a complete snapshot of a graph in `jsonl` format (the same dialect [CreateImport](/docs/api/create-import/) accepts) to an S3 bucket prefix in your AWS account. The destination bucket must be in the graph’s home region; naming a bucket in another region is refused with `destinationOutsideHomeRegion`.
+
+## Configure your S3 destination
+
+1. Call [GetExportConnector](/docs/api/get-export-connector/) for your organization. Create an IAM role in your AWS account using the returned `trustPolicy`, trusting `principalArn` and requiring `sts:ExternalId` equal to the returned `externalId`.
+2. Attach the returned `writePolicy` to that role, replacing `BUCKET` with your bucket name and `PREFIX` with your destination prefix without a leading or trailing `/` (for example, write `dumps` for `dumps/`, or drop `PREFIX/` everywhere when writing to the bucket root). If the bucket uses SSE-KMS default encryption, replace `REGION`, `ACCOUNT`, and `KEY_ID` in the KMS statement and grant the role permission in the KMS key policy; otherwise remove the KMS statement.
+3. Configure an S3 lifecycle rule on the bucket to abort incomplete multipart uploads under the export prefix. An interrupted write or refused abort can leave an unfinished multipart upload behind.
+4. Call [TestExportDestination](/docs/api/test-export-destination/) with `organizationId`, `graphId`, and `destination: { s3: { roleArn, bucket, prefix } }` (omitting `region` when the bucket is in the graph’s home region). Leyline assumes your role with `sts:ExternalId`, lists a temporary folder, stages a representative multipart upload part using the bucket’s default encryption, and aborts it without creating an export job or completed object. Check `accessible` (or inspect `failedStep`, `failureReason`, and `awsErrorCode` if it fails) before proceeding. Policy conditions on completed objects still apply during the export itself (node and edge parts, `_started`, and `manifest.json`).
+
+## Run an export
+
+1. Call [CreateExport](/docs/api/create-export/) with `organizationId`, `graphId`, `format: 'jsonl'`, and `destination: { s3: { roleArn, bucket, prefix } }`. Nothing is read or written until you start the job.
 2. Call [StartExport](/docs/api/start-export/) with the returned export ID.
-3. Poll [GetExport](/docs/api/get-export/) for progress and the result. Use the manifest to identify the files in a completed export. [CancelExport](/docs/api/cancel-export/) stops an unfinished export.
+3. Poll [GetExport](/docs/api/get-export/) for progress and the result. Use `manifest.json` in the destination prefix to identify the files of a completed export. [CancelExport](/docs/api/cancel-export/) stops an unfinished export permanently; files already written stay in your bucket and without a manifest are not a complete export.
 
 For recovery within Leyline, follow [Back up and recover a graph](/docs/operations/recovery/). A backup can restore a graph in Leyline. For a bounded result set you can save to a file, use [query job results](/docs/operations/queries/#submit-a-background-job). The job returns only the rows selected by your Cypher statement.

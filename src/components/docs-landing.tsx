@@ -35,7 +35,7 @@ const START_CARDS = [
   {
     eyebrow: '03 / Analytics',
     title: 'Graph algorithms',
-    description: 'Run PageRank, WCC, label propagation, BFS, and local clustering as background jobs.',
+    description: 'Run PageRank, WCC, SCC, label propagation, Louvain, BFS, k-core, and local clustering as background jobs.',
     href: '/docs/cypher/algorithms/',
     tone: 'live',
     icon: NetworkIcon,
@@ -45,7 +45,7 @@ const START_CARDS = [
 const OPERATE_CARDS = [
   {
     title: 'Import data',
-    description: 'Load CSV or Parquet from direct uploads or an S3 bucket prefix.',
+    description: 'Load JSONL or CSV from direct uploads or an S3 bucket prefix.',
     href: '/docs/operations/imports/',
     icon: UploadIcon,
   },
