@@ -10,6 +10,7 @@ import {
   HistoryIcon,
   NetworkIcon,
   PlayIcon,
+  PlugIcon,
   ShieldCheckIcon,
   TerminalIcon,
   UploadIcon,
@@ -112,6 +113,13 @@ export function DocsLanding() {
         >
           <BookOpenIcon className="size-4 text-muted-foreground" />
           <span>API reference</span>
+        </Link>
+        <Link
+          href="/docs/mcp/"
+          className="inline-flex h-10 items-center gap-2 rounded-lg border border-(--ley-line-hi) bg-card px-4 text-sm font-medium text-foreground transition-colors hover:bg-secondary"
+        >
+          <PlugIcon className="size-4 text-muted-foreground" />
+          <span>Connect an MCP client</span>
         </Link>
       </div>
 

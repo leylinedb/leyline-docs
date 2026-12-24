@@ -1,0 +1,178 @@
+---
+title: MCP server
+description: Connect Claude and other MCP clients to your graphs with OAuth and a scoped service account.
+---
+
+Leyline hosts a [Model Context Protocol](https://modelcontextprotocol.io) (MCP) server that lets an AI app list your graphs, inspect their indexes, and run Cypher. The endpoint is:
+
+```
+https://mcp.leylinedb.com/mcp
+```
+
+The server uses the Streamable HTTP transport. You sign in through your browser, choose an organization and one of its service accounts, and the app then acts as that service account. The service account's roles decide which graphs the app can read and whether it can write.
+
+The MCP server accepts only OAuth access tokens issued for it. Leyline API keys do not work on this endpoint, and MCP tokens do not work on `https://api.leylinedb.com`. For code that calls Leyline directly, use an [SDK](/docs/sdk/) with an API key.
+
+## Create a service account
+
+Create a service account for the app before you connect it. A dedicated account lets you limit or disable one app without affecting anything else.
+
+1. In the [console](https://console.leylinedb.com), open **Access**, then **Service accounts**, and choose **New service account**.
+2. Under the account's roles, choose **Grant** and add **Graph reader** (`graphReader`) on each graph the app should read. To cover every graph in the organization, grant the role on all graphs.
+3. Grant **Graph writer** (`graphWriter`) only if the app should change data.
+
+The service account does not need an API key. See [Manage access](/docs/operations/access/) to do the same through the API.
+
+You need the `owner` or `accessAdmin` role in the organization to approve an app, because approval requires permission to manage API keys. Each person approves their own connections, so everyone who connects an app needs one of these roles.
+
+## Connect a client
+
+### Claude Code
+
+Add the server, then sign in:
+
+```sh
+claude mcp add --transport http leyline https://mcp.leylinedb.com/mcp
+claude mcp login leyline
+```
+
+This adds the server for you in the current project. Add `--scope user` to the first command to use it in all your projects. You can also sign in from a session: run `/mcp` and select `leyline`.
+
+To share the server with everyone who works in a repository, commit this `.mcp.json` at its root. Each person signs in and approves access separately.
+
+```json
+{
+  "mcpServers": {
+    "leyline": {
+      "type": "http",
+      "url": "https://mcp.leylinedb.com/mcp"
+    }
+  }
+}
+```
+
+### Claude on the web and Claude Desktop
+
+Both use the connectors in your Claude account, so you add the server once.
+
+1. Open [Connectors](https://claude.ai/customize/connectors) in Claude and add a custom connector.
+2. Enter `https://mcp.leylinedb.com/mcp` as the URL. If Claude asks how to sign in, choose OAuth. You do not need a client ID or secret.
+3. Connect, then approve access in the Leyline console.
+
+On Team and Enterprise plans, an owner first adds the connector under **Organization settings > Connectors**. Each member then connects it and approves access separately. See [Claude's connector guide](https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp) for the current steps.
+
+### Other clients
+
+Give the client the URL `https://mcp.leylinedb.com/mcp` and choose Streamable HTTP and OAuth if it asks. The client must support the following:
+
+| Requirement | Value |
+|---|---|
+| Transport | Streamable HTTP with JSON responses. There are no sessions or SSE streams. |
+| Protocol version | `2025-03-26`, `2025-06-18`, or `2025-11-25` |
+| Authorization | OAuth 2.1 authorization code flow with PKCE (`S256`) and refresh tokens |
+| Client type | Public client, with no client secret |
+| Scope | `leylinedb/mcp` |
+| Resource | `https://mcp.leylinedb.com/mcp` |
+| Redirect URI | HTTPS, or HTTP on `localhost`, `127.0.0.1`, or `[::1]` |
+
+Clients find the authorization server through these documents:
+
+- `https://mcp.leylinedb.com/.well-known/oauth-protected-resource/mcp`
+- `https://mcp.leylinedb.com/.well-known/oauth-authorization-server`
+
+Most clients register themselves with Dynamic Client Registration. A registration lasts 90 days, and access approved through it ends no later than the registration does. Client ID Metadata Documents are accepted from `claude.ai` and `chatgpt.com` only, so other clients must use registration. Browser requests to the endpoint are likewise accepted only from those two origins.
+
+Registration is refused with `invalid_redirect_uri` if any redirect URI uses a custom scheme. Cursor cannot connect when its registration includes a `cursor://` callback. If a client lists grant types, they must be exactly `authorization_code` and `refresh_token`, or registration is refused with `invalid_client_metadata`.
+
+## Approve access
+
+Your client opens `https://console.leylinedb.com/oauth/authorize`. The request expires after 10 minutes.
+
+1. Check the app's name, client ID, and return address. The page shows a verified domain for apps that publish a client metadata document. It marks other apps as dynamically registered, which means their name and identity are unverified.
+2. Select the organization and the service account. Only enabled service accounts are listed.
+3. Review the service account's roles. The page warns you when the account can write or administer.
+4. Choose **Approve**, or **Deny** to refuse the request.
+
+Each approval creates one grant, tied to one organization and one service account. To use another organization or service account, authorize again.
+
+Access tokens last 5 minutes and the client refreshes them for you. Each refresh token works once and is replaced when used. You need to approve again after 30 days without use, and at least every 90 days.
+
+## Tools
+
+The server provides six tools. No tool takes an organization ID, because the grant sets the organization.
+
+| Tool | What it does | Required inputs | Optional inputs |
+|---|---|---|---|
+| `list_graphs` | Lists the graphs the service account can read | | `limit`, `cursor` |
+| `describe_graph` | Returns a graph's metadata and its first page of indexes | `graphId` | |
+| `list_indexes` | Lists a graph's declared indexes | `graphId` | `limit`, `cursor` |
+| `get_index` | Returns the definition and status of one index | `graphId`, `indexId` | |
+| `estimate_query` | Estimates the read units for a query without running it | `graphId`, `query` | `parameters` |
+| `execute_query` | Runs a Cypher read or write | `graphId`, `query` | `parameters`, `clientToken` |
+
+`execute_query` is marked as destructive in its tool annotations because it can write. The other five tools are marked read-only. Clients can use these annotations to decide when to ask you before a call.
+
+Lists return 20 items by default and up to 100 with `limit`. When a response includes `cursor`, pass it to the same tool to get the next page.
+
+### Run queries
+
+Pass values in `parameters` and refer to them in the query as `$name`. Each value names its type, as in the [query API](/docs/cypher/values/):
+
+```json
+{
+  "graphId": "YOUR_GRAPH_ID",
+  "query": "MATCH (p:Person {key: $key})-[:FOLLOWS]->(q:Person) RETURN q.key AS follows LIMIT 10",
+  "parameters": { "key": { "string": "ada" } }
+}
+```
+
+A write needs a `clientToken` that is unique to that write. Without one, the write is refused with `clientTokenRequired`. To retry a write, send the same `clientToken` and inputs, and Leyline does not apply it twice. If a write returns `queued`, retry it the same way to learn its outcome, or call [GetWrite](/docs/api/get-write/) with the returned `writeId`. See [Follow an accepted write](/docs/operations/queries/#follow-an-accepted-write).
+
+[Graph algorithms](/docs/cypher/algorithms/) run as background jobs, which the MCP server does not provide. Start them with [CreateQueryJob](/docs/api/create-query-job/).
+
+### Limits
+
+| Limit | Value |
+|---|---|
+| MCP request | 32 KiB |
+| Tool result | 256 KiB |
+| Query text | 10,000 characters |
+| Query parameters | 100 |
+
+A larger result fails with `ResultTooLarge`. Add a `LIMIT`, return fewer properties, or ask for a smaller page. `execute_query` cannot page through results.
+
+There is no separate row cap or read unit cap for MCP. The execution limits of [ExecuteQuery](/docs/api/execute-query/) apply, so a query can also fail with `queryTimeout` or `rowLimitExceeded`. `estimate_query` helps an app check a query's cost first, but an estimate is not a spending limit.
+
+MCP calls share the organization's request rate limits, and queries are metered like any other. See [Handle limits and read usage](/docs/operations/limits-and-usage/) for retries and usage, and [PutSpendCap](/docs/api/put-spend-cap/) to cap monthly spending.
+
+## Review and revoke access
+
+In the console, open your organization's **Settings** and find **Connected MCP apps**. Each entry shows the app's name and client ID, its service account and scopes, and when the grant was created and expires. The section appears only if you can manage API keys.
+
+To disconnect an app, choose **Revoke**, then confirm with **Revoke access**. This invalidates every token issued under that grant. Other connections stay active, including other grants for the same service account.
+
+Leyline checks the grant, the service account, and its roles on every call, so these changes apply to the app's next call:
+
+- **Revoke the grant** to disconnect one app for good.
+- **Remove or change a role** to limit which graphs the app can use, or to stop it writing.
+- **Disable the service account** to stop every app and API key that uses it. Its grants work again if you enable it before they expire.
+- **Delete the service account** to end all its access permanently.
+
+A call that is already running can still finish, and revoking access does not undo a write.
+
+## Keep access narrow
+
+- Text stored in a graph can contain instructions that a model might follow. Use a `graphReader` account when the app does not need to write.
+- Review each `execute_query` call that writes before you allow it.
+- Query results are sent to the app you connect. Check how that app handles your data.
+
+## Fix common problems
+
+| Problem | What to do |
+|---|---|
+| The client reports 401 | Sign in again. The grant may be expired or revoked, or its service account disabled. An API key also gets this response. |
+| A tool call returns 403 | Check that the graph ID is correct and that the service account has a role on that graph. Writes need `graphWriter` or `graphAdmin`. |
+| `list_graphs` returns no graphs | Grant the service account `graphReader` on a graph. |
+| You cannot approve access | Ask an organization `owner` or `accessAdmin` to approve it, or to give you the role. |
+| The consent page says the request is invalid, expired, or already used | Start again from your MCP client. |
+| A call returns `ThrottlingException` | Wait for `retryAfterSeconds` when it is present, then retry. |
