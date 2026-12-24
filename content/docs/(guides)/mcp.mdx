@@ -1,6 +1,6 @@
 ---
 title: MCP server
-description: Connect Claude and other MCP clients to your graphs with OAuth and a scoped service account.
+description: Connect Claude, Cursor, and other MCP clients to your graphs with OAuth and a scoped service account.
 ---
 
 Leyline hosts a [Model Context Protocol](https://modelcontextprotocol.io) (MCP) server that lets an AI app list your graphs, inspect their indexes, and run Cypher. The endpoint is:
@@ -61,41 +61,77 @@ Both use the connectors in your Claude account, so you add the server once.
 
 On Team and Enterprise plans, an owner first adds the connector under **Organization settings > Connectors**. Each member then connects it and approves access separately. See [Claude's connector guide](https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp) for the current steps.
 
+### Cursor
+
+1. Add the server to `~/.cursor/mcp.json` to use it in every project, or to `.cursor/mcp.json` in one project:
+
+   ```json
+   {
+     "mcpServers": {
+       "leyline": {
+         "url": "https://mcp.leylinedb.com/mcp"
+       }
+     }
+   }
+   ```
+
+2. In Cursor, open **Customize** in the sidebar, or the MCP settings in older versions. Enable `leyline` and sign in when Cursor asks. You do not need a client ID or secret.
+3. Approve access in the Leyline console. Your browser then returns you to Cursor.
+
+See [Cursor's MCP guide](https://cursor.com/docs/mcp) for its other options.
+
+### VS Code and ChatGPT
+
+- **VS Code:** Run **Chat: Open Customizations** from the Command Palette, select **MCP Servers**, and add a server. Choose HTTP and enter `https://mcp.leylinedb.com/mcp`. See [VS Code's MCP guide](https://code.visualstudio.com/docs/agent-customization/mcp-servers).
+- **ChatGPT:** Open [Plugins](https://chatgpt.com/plugins), select the plus button, then **Add custom MCP server**. Enter `https://mcp.leylinedb.com/mcp` and choose OAuth. Your plan or workspace may restrict custom servers. See [OpenAI's connection guide](https://developers.openai.com/plugins/deploy/connect-chatgpt).
+
 ### Other clients
 
-Give the client the URL `https://mcp.leylinedb.com/mcp` and choose Streamable HTTP and OAuth if it asks. The client must support the following:
+Any client that supports Streamable HTTP and OAuth 2.1 can connect to `https://mcp.leylinedb.com/mcp`. The client must use the following:
 
 | Requirement | Value |
 |---|---|
 | Transport | Streamable HTTP with JSON responses. There are no sessions or SSE streams. |
 | Protocol version | `2025-03-26`, `2025-06-18`, or `2025-11-25` |
-| Authorization | OAuth 2.1 authorization code flow with PKCE (`S256`) and refresh tokens |
+| Authorization | OAuth 2.1 authorization code flow with PKCE (`S256`) |
 | Client type | Public client, with no client secret |
 | Scope | `leylinedb/mcp` |
 | Resource | `https://mcp.leylinedb.com/mcp` |
-| Redirect URI | HTTPS, or HTTP on `localhost`, `127.0.0.1`, or `[::1]` |
+| Redirect URI | HTTPS, HTTP on `localhost`, `127.0.0.1`, or `[::1]`, or Cursor's `cursor://anysphere.cursor-mcp/oauth/callback` |
 
-Clients find the authorization server through these documents:
+A request without a valid token gets a `401` response. Its `WWW-Authenticate` header points to the protected resource document. Clients can also find the authorization server directly:
 
-- `https://mcp.leylinedb.com/.well-known/oauth-protected-resource/mcp`
+- `https://mcp.leylinedb.com/.well-known/oauth-protected-resource/mcp`, also served at `https://mcp.leylinedb.com/.well-known/oauth-protected-resource`
 - `https://mcp.leylinedb.com/.well-known/oauth-authorization-server`
 
-Most clients register themselves with Dynamic Client Registration. A registration lasts 90 days, and access approved through it ends no later than the registration does. Client ID Metadata Documents are accepted from `claude.ai` and `chatgpt.com` only, so other clients must use registration. Browser requests to the endpoint are likewise accepted only from those two origins.
+A client identifies itself in one of two ways:
 
-Registration is refused with `invalid_redirect_uri` if any redirect URI uses a custom scheme. Cursor cannot connect when its registration includes a `cursor://` callback. If a client lists grant types, they must be exactly `authorization_code` and `refresh_token`, or registration is refused with `invalid_client_metadata`.
+- **Client ID Metadata Document:** accepted from `claude.ai`, `chatgpt.com`, `vscode.dev`, and `cursor.com`.
+- **Dynamic Client Registration:** open to any client. A registration lasts 90 days, and access approved through it ends no later than the registration does.
+
+Browser requests to the endpoint are accepted only from the same four sites.
+
+If a client lists `grant_types`, the list must include `authorization_code`. Add `refresh_token` to receive refresh tokens. A client that omits `refresh_token`, or the whole list, receives only an access token, so you must approve access again when it expires. Other grant types in the list are ignored.
+
+| OAuth error | Cause |
+|---|---|
+| `invalid_redirect_uri` | A redirect URI is not one of the allowed forms. One such URI fails the whole registration. |
+| `invalid_client_metadata` | `grant_types` does not include `authorization_code`, or the client asks for a client secret. |
+| `invalid_client` | The client is unknown, its registration has expired, or its metadata document is on another site. |
+| `invalid_scope` | The authorization request has no scope, or asks for one other than `leylinedb/mcp`. |
 
 ## Approve access
 
 Your client opens `https://console.leylinedb.com/oauth/authorize`. The request expires after 10 minutes.
 
-1. Check the app's name, client ID, and return address. The page shows a verified domain for apps that publish a client metadata document. It marks other apps as dynamically registered, which means their name and identity are unverified.
+1. Check the app's name, client ID, and return address. The page shows a verified domain for apps that publish a client metadata document. It marks other apps as dynamically registered, which means their name and identity are unverified. For an app that returns through its own link, such as `cursor://`, the page shows the full callback address. Approve only a sign-in that you started.
 2. Select the organization and the service account. Only enabled service accounts are listed.
 3. Review the service account's roles. The page warns you when the account can write or administer.
 4. Choose **Approve**, or **Deny** to refuse the request.
 
 Each approval creates one grant, tied to one organization and one service account. To use another organization or service account, authorize again.
 
-Access tokens last 5 minutes and the client refreshes them for you. Each refresh token works once and is replaced when used. You need to approve again after 30 days without use, and at least every 90 days.
+Access tokens last 5 minutes. Clients that use refresh tokens renew them for you, and each refresh token works once and is replaced when used. With these clients, you need to approve again after 30 days without use, and at least every 90 days.
 
 ## Tools
 
