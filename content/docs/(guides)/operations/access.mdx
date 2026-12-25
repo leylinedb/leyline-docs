@@ -17,6 +17,10 @@ Use the organization console or [CreateInvitation](/docs/api/create-invitation/)
 4. To rotate, create a replacement key for the same service account, update the application secret, and verify access. Revoke the previous key with [DeleteServiceAccountApiKey](/docs/api/delete-service-account-api-key/). Use [PutServiceAccountApiKeyExpiration](/docs/api/put-service-account-api-key-expiration/) to set an expiry.
 5. To enforce an organization-wide cap on API-key lifetimes, call [PutPrincipalPolicy](/docs/api/put-principal-policy/) with `serviceAccounts.apiKeys.maxLifetimeSeconds` (from 3,600 seconds / 1 hour to 315,360,000 seconds / 10 years, measured from creation). Adding or tightening the cap leaves existing keys' expiries in place, while every new key and every expiry update through [PutServiceAccountApiKeyExpiration](/docs/api/put-service-account-api-key-expiration/) must satisfy the active cap. Remove the cap with [DeletePrincipalPolicy](/docs/api/delete-principal-policy/).
 
+## Connect AI apps
+
+Apps that connect through the [MCP server](/docs/mcp/) use OAuth and act as a service account you choose. They do not need an API key. Review and revoke them under **Connected MCP apps** in the organization's **Settings**.
+
 ## Recover a second factor
 
 Store recovery codes securely when enrolling in MFA. If you lose your authenticator, use the console recovery flow with your email, password, and an unused code. Without a code, the recovery hold takes 48 hours and can be cancelled through verified email or by another organization owner. Re-enroll MFA after recovery. For Google sign-in, recover access through Google.
@@ -24,6 +28,7 @@ Store recovery codes securely when enrolling in MFA. If you lose your authentica
 For 24 hours after a completed recovery hold clears your second factor, the following operations are refused with [ConflictException](/docs/api/types/conflict-exception/) (`mfaRecentlyRecovered`):
 
 - Creating service accounts ([CreateServiceAccount](/docs/api/create-service-account/)) and creating service-account API keys ([CreateServiceAccountApiKey](/docs/api/create-service-account-api-key/)).
+- Approving an app's access to the [MCP server](/docs/mcp/).
 - Changing or deleting the organization's credential admission policy ([PutPrincipalPolicy](/docs/api/put-principal-policy/), [DeletePrincipalPolicy](/docs/api/delete-principal-policy/)).
 - Adding or removing the `owner` role ([PutRoleBinding](/docs/api/put-role-binding/), [DeleteRoleBinding](/docs/api/delete-role-binding/)).
 - Setting, changing, or removing the organization's monthly spend cap ([PutSpendCap](/docs/api/put-spend-cap/), [DeleteSpendCap](/docs/api/delete-spend-cap/)).
