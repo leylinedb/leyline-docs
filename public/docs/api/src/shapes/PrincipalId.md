@@ -1,8 +1,7 @@
 # PrincipalId
 
-<p>Identifies a person (<a href="../shapes/UserId.md">UserId</a>) or a service account (<a href="../shapes/ServiceAccountId.md">ServiceAccountId</a>).
-Historical references may identify a retired API key (<a href="../shapes/ApiKeyId.md">ApiKeyId</a>). Treat
-the identifier as opaque.</p>
+<p>Identifies a person or a service account. Historical references may
+identify a retired API key. Treat the identifier as opaque.</p>
 
 Type: <code>string</code>.
 

@@ -42,7 +42,7 @@ Type: <code>enum</code>.
 | <code>ORGANIZATION_BACKUP_REQUESTS</code> | <code>&quot;organization.backupRequests&quot;</code> | <p>An organization's backup, backup schedule and restore requests running at the same time.</p>  |
 | <code>ORGANIZATION_GRAPHS</code> | <code>&quot;organization.graphs&quot;</code> | <p>Graphs in one organization, across every home region. Reserved and retiring graphs, and a restore's reserved target, count until their lifecycle completes.</p>  |
 | <code>USER_ORGANIZATIONS</code> | <code>&quot;user.organizations&quot;</code> | <p>Organizations one user holds. Deleting an organization frees its slot; invited memberships do not count.</p>  |
-| <code>ORGANIZATION_MONTHLY_SPEND_CAP</code> | <code>&quot;organization.monthlySpendCap&quot;</code> | <p>The most this organization spends in one calendar month (UTC), as it set with <a href="../operations/API_PutSpendCap.md">PutSpendCap</a>.</p>  |
+| <code>ORGANIZATION_MONTHLY_SPEND_CAP</code> | <code>&quot;organization.monthlySpendCap&quot;</code> | <p>The most this organization spends in one calendar month (UTC), as configured in the Leyline Console (read with <a href="../operations/API_GetSpendCap.md">GetSpendCap</a>).</p>  |
 | <code>ORGANIZATION_BALANCE</code> | <code>&quot;organization.balance&quot;</code> | <p>The organization's prepaid balance plus its credit limit, less what active work has reserved.</p>  |
 | <code>ORGANIZATION_GRAPH_GROUPS</code> | <code>&quot;organization.graphGroups&quot;</code> | <p>Graph groups in one organization.</p>  |
 | <code>ORGANIZATION_GRAPH_BACKUP_SCHEDULES</code> | <code>&quot;organization.graphBackupSchedules&quot;</code> | <p>Backup schedules in one organization.</p>  |

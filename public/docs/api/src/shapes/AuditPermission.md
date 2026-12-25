@@ -1,7 +1,7 @@
 # AuditPermission
 
 <p>The action checked for an audited call, as recorded.</p>
-<p>A permissive string rather than the fixed <a href="../shapes/AuthorizationAction.md">AuthorizationAction</a> set, for
+<p>A permissive string rather than a fixed permission enum, for
 the reason <a href="../shapes/AuditResourceType.md">AuditResourceType</a> gives: an event recorded years ago must
 still read back, whatever the current vocabulary is.</p>
 

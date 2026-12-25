@@ -9,8 +9,8 @@ read policy's <code>BUCKET</code> placeholder with your bucket name, and <code>P
 with your source prefix without its leading or trailing <code>/</code>: for the
 prefix <code>people/</code>, write <code>people</code>. Import sources ignore those slashes too,
 so <code>people/</code> and <code>people</code> name the same objects.</p>
-<p>For SSE-KMS objects, also grant the role <code>kms:Decrypt</code> and
-<code>kms:GenerateDataKey</code> on the encryption key ARN. Restrict the grant with
+<p>For SSE-KMS objects, also grant the role <code>kms:Decrypt</code> on the encryption
+key ARN. Restrict the grant with a <code>StringEquals</code> condition on
 <code>kms:ViaService</code> set to the S3 service in the bucket's region, such as
 <code>s3.us-east-1.amazonaws.com</code>, and allow the role to use the key in its key
 policy.</p>
@@ -106,7 +106,7 @@ Content-Type: application/json
 {
   "externalId": "o_01jc5x8m2q7r4t9v3w6y0z1a2b",
   "principalArn": "arn:aws:iam::999900001111:role/leyline-import-reader",
-  "readPolicy": "{\n  \"Version\": \"2012-10-17\",\n  \"Statement\": [\n    {\n      \"Effect\": \"Allow\",\n      \"Action\": [\n        \"s3:ListBucket\",\n        \"s3:GetBucketLocation\"\n      ],\n      \"Resource\": \"arn:aws:s3:::BUCKET\",\n      \"Condition\": {\n        \"StringLike\": {\n          \"s3:prefix\": [\n            \"PREFIX/*\",\n            \"PREFIX\"\n          ]\n        }\n      }\n    },\n    {\n      \"Effect\": \"Allow\",\n      \"Action\": \"s3:GetObject\",\n      \"Resource\": \"arn:aws:s3:::BUCKET/PREFIX/*\"\n    }\n  ]\n}",
+  "readPolicy": "{\n  \"Version\": \"2012-10-17\",\n  \"Statement\": [\n    {\n      \"Effect\": \"Allow\",\n      \"Action\": \"s3:ListBucket\",\n      \"Resource\": \"arn:aws:s3:::BUCKET\",\n      \"Condition\": {\n        \"StringLike\": {\n          \"s3:prefix\": [\n            \"PREFIX/*\",\n            \"PREFIX\"\n          ]\n        }\n      }\n    },\n    {\n      \"Effect\": \"Allow\",\n      \"Action\": \"s3:GetObject\",\n      \"Resource\": \"arn:aws:s3:::BUCKET/PREFIX/*\"\n    }\n  ]\n}",
   "trustPolicy": "{\n  \"Version\": \"2012-10-17\",\n  \"Statement\": [\n    {\n      \"Effect\": \"Allow\",\n      \"Principal\": {\n        \"AWS\": \"arn:aws:iam::999900001111:role/leyline-import-reader\"\n      },\n      \"Action\": \"sts:AssumeRole\",\n      \"Condition\": {\n        \"StringEquals\": {\n          \"sts:ExternalId\": \"o_01jc5x8m2q7r4t9v3w6y0z1a2b\"\n        }\n      }\n    },\n    {\n      \"Effect\": \"Allow\",\n      \"Principal\": {\n        \"AWS\": \"arn:aws:iam::999900001111:role/leyline-import-reader\"\n      },\n      \"Action\": \"sts:SetSourceIdentity\"\n    }\n  ]\n}"
 }
 ```

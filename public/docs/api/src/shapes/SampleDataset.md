@@ -8,5 +8,5 @@ Type: <code>enum</code>.
 
 | Name | Wire value | Description |
 |---|---|---|
-| <code>MOVIES</code> | <code>&quot;movies&quot;</code> | <p>A small classic: movies, the people who made them, <code>ACTED_IN</code> and <code>DIRECTED</code> relationships with role properties. About 250 nodes — instant, and every tutorial query has an answer.</p>  |
+| <code>MOVIES</code> | <code>&quot;movies&quot;</code> | <p>A small classic: 129 nodes (35 movies and 94 people) and 158 edges (<code>ACTED_IN</code> with role properties, and <code>DIRECTED</code>) — instant, and every tutorial query has an answer.</p>  |
 | <code>SOCIAL</code> | <code>&quot;social&quot;</code> | <p>A social-network dataset with one million people and approximately 18 million edges, including follows, ring, and hub relationships.</p>  |

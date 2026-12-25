@@ -27,7 +27,6 @@ Allows (each entry describes one authorization clause; other clauses and assignm
 #### AuditConfiguration
 
 - [GetAuditConfiguration](operations/API_GetAuditConfiguration.md) at <code>organization</code>.
-- [PutAuditConfiguration](operations/API_PutAuditConfiguration.md) at <code>organization</code>.
 
 #### AuditSearch
 
@@ -79,67 +78,18 @@ Allows (each entry describes one authorization clause; other clauses and assignm
 - [CreateGraphRestoreJob](operations/API_CreateGraphRestoreJob.md) at <code>organization</code>; when a condition on the input holds.
 - [CreateGraphRestoreJob](operations/API_CreateGraphRestoreJob.md) at <code>organization</code>; when a condition on the input holds.
 
-#### Invitation
-
-- [CreateInvitation](operations/API_CreateInvitation.md) at <code>organization</code>; granting or revoking <code>accessAdmin</code> requires holders of <code>owner</code> at a scope covering the binding; granting or revoking <code>auditAdmin</code> requires holders of <code>owner</code> at a scope covering the binding; granting or revoking <code>owner</code> requires holders of <code>owner</code> at a scope covering the binding.
-- [CreateInvitation](operations/API_CreateInvitation.md) at <code>organization</code>; granting or revoking <code>accessAdmin</code> requires holders of <code>owner</code> at a scope covering the binding; granting or revoking <code>auditAdmin</code> requires holders of <code>owner</code> at a scope covering the binding; granting or revoking <code>owner</code> requires holders of <code>owner</code> at a scope covering the binding.
-- [DeleteInvitation](operations/API_DeleteInvitation.md) at <code>organization</code>; granting or revoking <code>accessAdmin</code> requires holders of <code>owner</code> at a scope covering the binding; granting or revoking <code>auditAdmin</code> requires holders of <code>owner</code> at a scope covering the binding; granting or revoking <code>owner</code> requires holders of <code>owner</code> at a scope covering the binding.
-- [ListInvitations](operations/API_ListInvitations.md) at <code>organization</code>.
-
-#### Member
-
-- [DeleteMember](operations/API_DeleteMember.md) at <code>organization</code>; checked by the service; granting or revoking <code>accessAdmin</code> requires holders of <code>owner</code> at a scope covering the binding; granting or revoking <code>auditAdmin</code> requires holders of <code>owner</code> at a scope covering the binding; granting or revoking <code>owner</code> requires holders of <code>owner</code> at a scope covering the binding.
-- [GetMember](operations/API_GetMember.md) at <code>organization</code>.
-- [ListMembers](operations/API_ListMembers.md) at <code>organization</code>.
-- [PutMember](operations/API_PutMember.md) at <code>organization</code>; granting or revoking <code>accessAdmin</code> requires holders of <code>owner</code> at a scope covering the binding; granting or revoking <code>auditAdmin</code> requires holders of <code>owner</code> at a scope covering the binding; granting or revoking <code>owner</code> requires holders of <code>owner</code> at a scope covering the binding.
-
 #### Organization
 
-- [DeleteOrganization](operations/API_DeleteOrganization.md) at <code>organization</code>; checked by the service.
-- [GetOrganization](operations/API_GetOrganization.md) at <code>organization</code>.
 - [GetOrganizationMetrics](operations/API_GetOrganizationMetrics.md) at <code>organization</code>.
 - [GetUsage](operations/API_GetUsage.md) at <code>organization</code>.
 - [ListBusiestGraphs](operations/API_ListBusiestGraphs.md) at <code>organization</code>.
-- [ListQuotas](operations/API_ListQuotas.md) at <code>organization</code>.
 - [ListRates](operations/API_ListRates.md) at <code>organization</code>.
 - [ListUsageDays](operations/API_ListUsageDays.md) at <code>organization</code>.
 - [ListUsageLineItems](operations/API_ListUsageLineItems.md) at <code>organization</code>.
-- [UpdateOrganization](operations/API_UpdateOrganization.md) at <code>organization</code>.
-
-#### PrincipalPolicy
-
-- [DeletePrincipalPolicy](operations/API_DeletePrincipalPolicy.md) at <code>organization</code>.
-- [GetPrincipalPolicy](operations/API_GetPrincipalPolicy.md) at <code>organization</code>.
-- [PutPrincipalPolicy](operations/API_PutPrincipalPolicy.md) at <code>organization</code>.
-
-#### RoleBinding
-
-- [DeleteRoleBinding](operations/API_DeleteRoleBinding.md) at <code>organization</code>; granting or revoking <code>accessAdmin</code> requires holders of <code>owner</code> at a scope covering the binding; granting or revoking <code>auditAdmin</code> requires holders of <code>owner</code> at a scope covering the binding; granting or revoking <code>owner</code> requires holders of <code>owner</code> at a scope covering the binding.
-- [ListRoleBindings](operations/API_ListRoleBindings.md) at <code>organization</code>.
-- [PutRoleBinding](operations/API_PutRoleBinding.md) at <code>organization</code>; granting or revoking <code>accessAdmin</code> requires holders of <code>owner</code> at a scope covering the binding; granting or revoking <code>auditAdmin</code> requires holders of <code>owner</code> at a scope covering the binding; granting or revoking <code>owner</code> requires holders of <code>owner</code> at a scope covering the binding.
-
-#### ServiceAccount
-
-- [CreateServiceAccount](operations/API_CreateServiceAccount.md) at <code>organization</code>.
-- [DeleteServiceAccount](operations/API_DeleteServiceAccount.md) at <code>organization</code>.
-- [GetServiceAccount](operations/API_GetServiceAccount.md) at <code>organization</code>.
-- [ListServiceAccounts](operations/API_ListServiceAccounts.md) at <code>organization</code>.
-- [UpdateServiceAccount](operations/API_UpdateServiceAccount.md) at <code>organization</code>.
-
-#### ServiceAccountApiKey
-
-- [CreateServiceAccountApiKey](operations/API_CreateServiceAccountApiKey.md) at <code>organization</code>.
-- [DeleteServiceAccountApiKey](operations/API_DeleteServiceAccountApiKey.md) at <code>organization</code>.
-- [DeleteServiceAccountApiKeyExpiration](operations/API_DeleteServiceAccountApiKeyExpiration.md) at <code>organization</code>.
-- [GetServiceAccountApiKey](operations/API_GetServiceAccountApiKey.md) at <code>organization</code>.
-- [ListServiceAccountApiKeys](operations/API_ListServiceAccountApiKeys.md) at <code>organization</code>.
-- [PutServiceAccountApiKeyExpiration](operations/API_PutServiceAccountApiKeyExpiration.md) at <code>organization</code>.
 
 #### SpendCap
 
-- [DeleteSpendCap](operations/API_DeleteSpendCap.md) at <code>organization</code>.
 - [GetSpendCap](operations/API_GetSpendCap.md) at <code>organization</code>.
-- [PutSpendCap](operations/API_PutSpendCap.md) at <code>organization</code>.
 
 ### `accessAdmin`
 
@@ -148,54 +98,6 @@ Allows (each entry describes one authorization clause; other clauses and assignm
 - Scopes: <code>organization</code>.
 - Held by: <code>user</code>.
 - Assigned by: holders of <code>owner</code> only.
-
-Allows (each entry describes one authorization clause; other clauses and assignment restrictions still apply):
-
-#### Invitation
-
-- [CreateInvitation](operations/API_CreateInvitation.md) at <code>organization</code>; granting or revoking <code>accessAdmin</code> requires holders of <code>owner</code> at a scope covering the binding; granting or revoking <code>auditAdmin</code> requires holders of <code>owner</code> at a scope covering the binding; granting or revoking <code>owner</code> requires holders of <code>owner</code> at a scope covering the binding.
-- [CreateInvitation](operations/API_CreateInvitation.md) at <code>organization</code>; granting or revoking <code>accessAdmin</code> requires holders of <code>owner</code> at a scope covering the binding; granting or revoking <code>auditAdmin</code> requires holders of <code>owner</code> at a scope covering the binding; granting or revoking <code>owner</code> requires holders of <code>owner</code> at a scope covering the binding.
-- [DeleteInvitation](operations/API_DeleteInvitation.md) at <code>organization</code>; granting or revoking <code>accessAdmin</code> requires holders of <code>owner</code> at a scope covering the binding; granting or revoking <code>auditAdmin</code> requires holders of <code>owner</code> at a scope covering the binding; granting or revoking <code>owner</code> requires holders of <code>owner</code> at a scope covering the binding.
-- [ListInvitations](operations/API_ListInvitations.md) at <code>organization</code>.
-
-#### Member
-
-- [DeleteMember](operations/API_DeleteMember.md) at <code>organization</code>; checked by the service; granting or revoking <code>accessAdmin</code> requires holders of <code>owner</code> at a scope covering the binding; granting or revoking <code>auditAdmin</code> requires holders of <code>owner</code> at a scope covering the binding; granting or revoking <code>owner</code> requires holders of <code>owner</code> at a scope covering the binding.
-- [GetMember](operations/API_GetMember.md) at <code>organization</code>.
-- [ListMembers](operations/API_ListMembers.md) at <code>organization</code>.
-- [PutMember](operations/API_PutMember.md) at <code>organization</code>; granting or revoking <code>accessAdmin</code> requires holders of <code>owner</code> at a scope covering the binding; granting or revoking <code>auditAdmin</code> requires holders of <code>owner</code> at a scope covering the binding; granting or revoking <code>owner</code> requires holders of <code>owner</code> at a scope covering the binding.
-
-#### Organization
-
-- [GetOrganization](operations/API_GetOrganization.md) at <code>organization</code>.
-- [ListQuotas](operations/API_ListQuotas.md) at <code>organization</code>.
-
-#### PrincipalPolicy
-
-- [GetPrincipalPolicy](operations/API_GetPrincipalPolicy.md) at <code>organization</code>.
-
-#### RoleBinding
-
-- [DeleteRoleBinding](operations/API_DeleteRoleBinding.md) at <code>organization</code>; granting or revoking <code>accessAdmin</code> requires holders of <code>owner</code> at a scope covering the binding; granting or revoking <code>auditAdmin</code> requires holders of <code>owner</code> at a scope covering the binding; granting or revoking <code>owner</code> requires holders of <code>owner</code> at a scope covering the binding.
-- [ListRoleBindings](operations/API_ListRoleBindings.md) at <code>organization</code>.
-- [PutRoleBinding](operations/API_PutRoleBinding.md) at <code>organization</code>; granting or revoking <code>accessAdmin</code> requires holders of <code>owner</code> at a scope covering the binding; granting or revoking <code>auditAdmin</code> requires holders of <code>owner</code> at a scope covering the binding; granting or revoking <code>owner</code> requires holders of <code>owner</code> at a scope covering the binding.
-
-#### ServiceAccount
-
-- [CreateServiceAccount](operations/API_CreateServiceAccount.md) at <code>organization</code>.
-- [DeleteServiceAccount](operations/API_DeleteServiceAccount.md) at <code>organization</code>.
-- [GetServiceAccount](operations/API_GetServiceAccount.md) at <code>organization</code>.
-- [ListServiceAccounts](operations/API_ListServiceAccounts.md) at <code>organization</code>.
-- [UpdateServiceAccount](operations/API_UpdateServiceAccount.md) at <code>organization</code>.
-
-#### ServiceAccountApiKey
-
-- [CreateServiceAccountApiKey](operations/API_CreateServiceAccountApiKey.md) at <code>organization</code>.
-- [DeleteServiceAccountApiKey](operations/API_DeleteServiceAccountApiKey.md) at <code>organization</code>.
-- [DeleteServiceAccountApiKeyExpiration](operations/API_DeleteServiceAccountApiKeyExpiration.md) at <code>organization</code>.
-- [GetServiceAccountApiKey](operations/API_GetServiceAccountApiKey.md) at <code>organization</code>.
-- [ListServiceAccountApiKeys](operations/API_ListServiceAccountApiKeys.md) at <code>organization</code>.
-- [PutServiceAccountApiKeyExpiration](operations/API_PutServiceAccountApiKeyExpiration.md) at <code>organization</code>.
 
 ### `graphAdmin`
 
@@ -442,7 +344,6 @@ Allows (each entry describes one authorization clause; other clauses and assignm
 #### AuditConfiguration
 
 - [GetAuditConfiguration](operations/API_GetAuditConfiguration.md) at <code>organization</code>.
-- [PutAuditConfiguration](operations/API_PutAuditConfiguration.md) at <code>organization</code>.
 
 #### AuditSearch
 
