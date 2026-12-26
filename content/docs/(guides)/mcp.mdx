@@ -152,19 +152,55 @@ Lists return 20 items by default and up to 100 with `limit`. When a response inc
 
 ### Run queries
 
-Pass values in `parameters` and refer to them in the query as `$name`. Each value names its type, as in the [query API](/docs/cypher/values/):
+Pass values in `parameters` and refer to them in the query as `$name`:
 
 ```json
 {
   "graphId": "YOUR_GRAPH_ID",
   "query": "MATCH (p:Person {key: $key})-[:FOLLOWS]->(q:Person) RETURN q.key AS follows LIMIT 10",
-  "parameters": { "key": { "string": "ada" } }
+  "parameters": { "key": "ada" }
 }
 ```
 
-A write needs a `clientToken` that is unique to that write. Without one, the write is refused with `clientTokenRequired`. To retry a write, send the same `clientToken` and inputs, and Leyline does not apply it twice. If a write returns `queued`, retry it the same way to learn its outcome, or call [GetWrite](/docs/api/get-write/) with the returned `writeId`. See [Follow an accepted write](/docs/operations/queries/#follow-an-accepted-write).
+#### Parameters
+
+Both `execute_query` and `estimate_query` accept plain JSON values in `parameters`:
+
+- Strings, signed 64-bit integers, finite floats, booleans, and `null`.
+- Arrays of parameter values, nested up to 126 levels deep.
+
+Both tools also accept Leyline's externally-tagged [ResultValue](/docs/cypher/values/) objects (`{"string": ...}`, `{"integer": ...}`, `{"float": ...}`, `{"boolean": ...}`, and `{"list": [...]}`) when you need an explicit type, such as `{"float": 1}` to pass a whole number as a float or when reusing a scalar or list value from a previous query result. Lists can mix plain JSON and tagged values. Returned `rows` still use the tagged `ResultValue` format (with bare JSON `null` for null).
+
+Parameter names must be 1 to 63 ASCII characters matching `[A-Za-z][A-Za-z0-9_]{0,62}` (up to 100 parameters per query). Arbitrary JSON objects (nested maps) and graph-entity tagged objects (`node`, `relationship`, `path`) are rejected by tool input validation. Unsigned integers above the signed 64-bit maximum, as well as out-of-range tagged `integer` values, are refused with `HTTP 400 cannotParse` rather than rounded to floats, non-finite floats are refused, and arrays nested deeper than 126 levels are refused with `ValidationException`.
+
+#### Write queries
+
+`execute_query` supports Cypher writes (`CREATE`, `MERGE`, `SET`, `REMOVE`, and `DELETE`). See [Writes](/docs/cypher/writes/) for the full write syntax.
+
+- Every node in `CREATE` or `MERGE` requires a string `{key: '...'}` property as its identity. If the graph has a declared partition or sort key layout, set those declared key properties instead and omit `key`.
+- Write queries cannot include a `RETURN` clause. Run a separate `execute_query` call to read back data.
+- Every write requires a unique `clientToken` of 8 to 128 ASCII characters matching `[A-Za-z0-9._-]+`. Omitting it fails with `clientTokenRequired`, and malformed tokens are rejected by tool input validation.
+
+```json
+{
+  "graphId": "YOUR_GRAPH_ID",
+  "query": "CREATE (p:Person {key: $key, name: $name, active: $active})",
+  "parameters": { "key": "ada", "name": "Ada", "active": true },
+  "clientToken": "create-person-ada-01"
+}
+```
+
+To retry a write, send the same `clientToken` and inputs, and Leyline does not apply it twice. Choose a new `clientToken` for each new logical write. If a write returns `queued`, retry it the same way to learn its outcome, or call [GetWrite](/docs/api/get-write/) with the returned `writeId`. See [Follow an accepted write](/docs/operations/queries/#follow-an-accepted-write).
+
+`estimate_query` validates `CREATE` and `MERGE` key requirements and edge syntax against the graph's layout using the same rules as `execute_query`, without reading graph data.
 
 [Graph algorithms](/docs/cypher/algorithms/) run as background jobs, which the MCP server does not provide. Start them with [CreateQueryJob](/docs/api/create-query-job/).
+
+### Tool errors
+
+Tool input schema violations, such as an invalid `clientToken` format or an arbitrary object in `parameters`, are rejected upfront as JSON-RPC invalid-params errors (`-32602`).
+
+When an operation refuses a call, the MCP tool error begins with a structured prefix (`HTTP <status>` followed by any available `reason`, `retryAfterSeconds`, `quotaCode`, and `requestId`). For modelled `4xx` errors such as `ValidationException`, `ConflictException`, and `ThrottlingException`, the error also appends the public error detail: offending field names and messages (up to 5 fields from `fieldList`) or the error message, bounded to 512 characters. For example, a `CREATE` statement missing `{key: '...'}` reports `HTTP 400 fieldValidationFailed` with the `query` field and parse error message. `5xx` and unmodelled errors return only the structured prefix without backend messages.
 
 ### Limits
 
@@ -174,6 +210,7 @@ A write needs a `clientToken` that is unique to that write. Without one, the wri
 | Tool result | 256 KiB |
 | Query text | 10,000 characters |
 | Query parameters | 100 |
+| Parameter list nesting | 126 levels |
 
 A larger result fails with `ResultTooLarge`. Add a `LIMIT`, return fewer properties, or ask for a smaller page. `execute_query` cannot page through results.
 
@@ -212,3 +249,5 @@ A call that is already running can still finish, and revoking access does not un
 | You cannot approve access | Ask an organization `owner` or `accessAdmin` to approve it, or to give you the role. |
 | The consent page says the request is invalid, expired, or already used | Start again from your MCP client. |
 | A call returns `ThrottlingException` | Wait for `retryAfterSeconds` when it is present, then retry. |
+| `CREATE` or `MERGE` fails with `fieldValidationFailed` on `query` | Check the error detail: every node needs `{key: '...'}` (or the graph's declared partition or sort key properties), relationships must be single-hop, typed, and directed, and writes cannot include `RETURN`. |
+| A write fails with `clientTokenRequired` or invalid params (`-32602`) on `clientToken` | Pass a unique `clientToken` of 8 to 128 ASCII characters matching `[A-Za-z0-9._-]+` on every write. |
