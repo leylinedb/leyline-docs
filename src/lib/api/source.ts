@@ -1,7 +1,7 @@
 import type { StaticSource, VirtualFile } from 'fumadocs-core/source';
 import type { StructuredData } from 'fumadocs-core/mdx-plugins';
 import { description, sdks, type Description, type Operation, type Resource, type Shape } from './describe';
-import { groups, hasPage, kebab, type Group } from './reference';
+import { groups, hasPage, isEnumShape, kebab, type Group } from './reference';
 
 /**
  * The API reference as Fumadocs pages. There is no MDX behind them: each
@@ -67,12 +67,13 @@ function resourceIndex(resource: Resource): StructuredData {
 }
 
 function shapeIndex(shape: Shape): StructuredData {
+  const isEnum = isEnumShape(shape);
   const values = (shape.values ?? []).map((v) => String(v.value)).join(' ');
   return {
-    headings: [{ id: shape.values ? 'values' : 'members', content: shape.values ? 'Values' : 'Members' }],
+    headings: [{ id: isEnum ? 'values' : 'members', content: isEnum ? 'Values' : 'Members' }],
     contents: [
       { heading: undefined, content: shape.documentation.text },
-      { heading: shape.values ? 'values' : 'members', content: shape.values ? values : names(shape) },
+      { heading: isEnum ? 'values' : 'members', content: isEnum ? values : names(shape) },
     ].filter((c) => c.content),
   };
 }

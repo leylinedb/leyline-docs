@@ -8,12 +8,13 @@
   },
   "scripts": {
     "dev": "next dev",
-    "build": "node scripts/check-reference.mjs && next build && node scripts/place-page-markdown.mjs",
+    "build": "node scripts/check-reference.mjs && next build && node scripts/place-page-markdown.mjs && node scripts/check-fragments.mjs",
     "start": "serve out",
     "postinstall": "fumadocs-mdx",
     "types:check": "next typegen && fumadocs-mdx && tsc --noEmit",
     "check:reference": "node scripts/check-reference.mjs",
-    "check:public": "node scripts/check-public.mjs"
+    "check:public": "node scripts/check-public.mjs",
+    "check:fragments": "node scripts/check-fragments.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",

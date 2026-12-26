@@ -1,29 +1,12 @@
 import type { Description, Shape } from '@/lib/api/describe';
-import { fieldId } from '@/lib/api/reference';
+import { fieldId, isEnumShape, usedBy } from '@/lib/api/reference';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Chip, Code, FieldCard, LinkList, Members, NoteChips, OperationRow, Prose, SectionTitle, SMALL_PROSE } from './parts';
 import { StatusBadge } from './badges';
 
-/** Operations whose input or output reaches this shape, directly or nested. */
-function usedBy(d: Description, shape: Shape) {
-  const reaches = new Map<string, boolean>();
-  const visit = (id: string, seen: Set<string>): boolean => {
-    if (id === shape.id) return true;
-    if (reaches.has(id)) return reaches.get(id)!;
-    if (seen.has(id)) return false;
-    seen.add(id);
-    const found = (d.shapes[id]?.members ?? []).some((m) => visit(m.target, seen));
-    reaches.set(id, found);
-    return found;
-  };
-  return Object.values(d.operations)
-    .filter((op) => [op.input, op.output, ...op.errors].some((id) => id && visit(id, new Set())))
-    .sort((a, b) => a.name.localeCompare(b.name));
-}
-
 export function ShapeView({ d, shape }: { d: Description; shape: Shape }) {
   const users = usedBy(d, shape);
-  const isEnum = shape.kind === 'enum' || shape.kind === 'intEnum';
+  const isEnum = isEnumShape(shape);
   const kind = shape.error ? 'Error' : shape.kind === 'union' ? 'Union — exactly one member is set' : isEnum ? 'Enum' : 'Object';
 
   return (

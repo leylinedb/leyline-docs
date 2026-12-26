@@ -72,6 +72,11 @@ export function fieldId(prefix: 'm' | 'request' | 'response', name: string): str
   return `${prefix}-${name}`;
 }
 
+/** Whether a shape renders a Values table rather than a Members list. */
+export function isEnumShape(shape: Shape): boolean {
+  return shape.kind === 'enum' || shape.kind === 'intEnum';
+}
+
 /**
  * Inputs and outputs are documented inline on their operation's page, and
  * scalars inline wherever a member uses them, so only the shapes a reader
@@ -80,6 +85,46 @@ export function fieldId(prefix: 'm' | 'request' | 'response', name: string): str
 export function hasPage(d: Description, shape: Shape): boolean {
   if (!['structure', 'union', 'enum', 'intEnum'].includes(shape.kind)) return false;
   return !ioOwners(d).has(shape.id);
+}
+
+/** Reverse member edges (`targetShapeId -> parentShapeIds`), cached per description. */
+const reverseEdgesCache = new WeakMap<Description, Map<string, Set<string>>>();
+function reverseEdges(d: Description): Map<string, Set<string>> {
+  let edges = reverseEdgesCache.get(d);
+  if (!edges) {
+    edges = new Map();
+    for (const shape of Object.values(d.shapes)) {
+      for (const member of shape.members ?? []) {
+        let parents = edges.get(member.target);
+        if (!parents) {
+          parents = new Set();
+          edges.set(member.target, parents);
+        }
+        parents.add(shape.id);
+      }
+    }
+    reverseEdgesCache.set(d, edges);
+  }
+  return edges;
+}
+
+/** Operations whose input, output, or errors reach this shape, directly or nested. */
+export function usedBy(d: Description, shape: Shape): Operation[] {
+  const parents = reverseEdges(d);
+  const reachable = new Set<string>([shape.id]);
+  const stack = [shape.id];
+  while (stack.length > 0) {
+    const current = stack.pop()!;
+    for (const parent of parents.get(current) ?? []) {
+      if (!reachable.has(parent)) {
+        reachable.add(parent);
+        stack.push(parent);
+      }
+    }
+  }
+  return Object.values(d.operations)
+    .filter((op) => [op.input, op.output, ...op.errors].some((id) => id && reachable.has(id)))
+    .sort((a, b) => a.name.localeCompare(b.name));
 }
 
 /** Each operation input or output shape, and the first operation using it. */
