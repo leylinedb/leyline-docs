@@ -2,10 +2,13 @@
 
 <p>An S3 prefix in your own bucket that an export writes to.</p>
 <p>You create a role in your account that trusts Leyline's connector
-principal and can write under the prefix. The role is assumed when the
-export starts, so <a href="../operations/API_StartExport.md">StartExport</a> reports an inaccessible destination as a
-failed export with a <code>failureReason</code>. Use <a href="../operations/API_TestExportDestination.md">TestExportDestination</a> to
-check the role and permissions before starting an export.</p>
+principal — <a href="../operations/API_GetExportConnector.md">GetExportConnector</a> tells you which, and the <code>sts:ExternalId</code>
+value your trust policy must require to prevent cross-organization
+confused-deputy assumption — and can write under the prefix. The role is
+assumed when the export starts, so <a href="../operations/API_StartExport.md">StartExport</a> reports an inaccessible
+destination as a failed export with a <code>failureReason</code>. Use
+<a href="../operations/API_TestExportDestination.md">TestExportDestination</a> to check the role, external id trust requirement,
+and write permissions before starting an export.</p>
 
 Type: <code>structure</code>.
 

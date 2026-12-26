@@ -6,15 +6,16 @@ your usage.</p>
 <p><strong>Organizations.</strong> Graphs and other organization resources are isolated
 from resources in other organizations. User profiles and personal settings
 belong to the signed-in user.</p>
-<p><strong>Authentication.</strong> Send a bearer token: a user session token or an API key
-created with <a href="operations/API_CreateServiceAccountApiKey.md">CreateServiceAccountApiKey</a>, as <code>Authorization: Bearer &lt;token&gt;</code>.
-Assign access to the service account with <a href="operations/API_PutRoleBinding.md">PutRoleBinding</a>. An API key
-authenticates as that account. See <a href="operations/API_ListRoles.md">ListRoles</a> for its eligible roles and
-scopes, and the Authorization section of each operation for its requirements.
-Operations that manage members, invitations, role bindings, service accounts
-and keys require a user with <code>owner</code> or <code>accessAdmin</code>.
-Only users can hold <code>owner</code>, <code>accessAdmin</code> and <code>auditAdmin</code>. Sender-signed
-webhooks use their own authentication.</p>
+<p><strong>Authentication.</strong> Send a service-account API key created in the Leyline
+Console as <code>Authorization: Bearer &lt;token&gt;</code>. Assign roles to the service
+account in the Leyline Console; an API key authenticates as that account
+and inherits its bound roles and scopes. See the Authorization section of
+each operation for its required roles. Operations that manage organizations,
+members, invitations, role bindings, service accounts, keys, audit
+configuration and spend caps require a suitably authorized signed-in user
+session rather than an API key, and are managed through the Leyline Console
+rather than the public SDKs. Sender-signed webhooks use their own
+authentication.</p>
 <p><strong>API release.</strong> Send the release you were built against in the
 <code>Leyline-Version</code> header on every request. A request without it, or naming
 a release the service does not serve, is a 400 <code>ValidationException</code>.
@@ -64,26 +65,12 @@ and audit history. Resources in different organizations are isolated.</p>
 organization for its lifetime and can act only within it.
 User profile and personal-setting operations are scoped to the user.</p>
 
-| Lifecycle | Operation |
-|---|---|
-| create | [CreateOrganization](operations/API_CreateOrganization.md) |
-| read | [GetOrganization](operations/API_GetOrganization.md) |
-| update | [UpdateOrganization](operations/API_UpdateOrganization.md) |
-| delete | [DeleteOrganization](operations/API_DeleteOrganization.md) |
-| list | [ListOrganizations](operations/API_ListOrganizations.md) |
-
-- [CreateOrganization](operations/API_CreateOrganization.md)
-- [GetOrganization](operations/API_GetOrganization.md)
-- [UpdateOrganization](operations/API_UpdateOrganization.md)
-- [DeleteOrganization](operations/API_DeleteOrganization.md)
-- [ListOrganizations](operations/API_ListOrganizations.md)
 - [GetExportConnector](operations/API_GetExportConnector.md)
 - [GetImportConnector](operations/API_GetImportConnector.md)
 - [GetOrganizationMetrics](operations/API_GetOrganizationMetrics.md)
 - [GetUsage](operations/API_GetUsage.md)
 - [ListActiveExports](operations/API_ListActiveExports.md)
 - [ListBusiestGraphs](operations/API_ListBusiestGraphs.md)
-- [ListQuotas](operations/API_ListQuotas.md)
 - [ListRates](operations/API_ListRates.md)
 - [ListUsageDays](operations/API_ListUsageDays.md)
 - [ListUsageLineItems](operations/API_ListUsageLineItems.md)
@@ -95,10 +82,8 @@ User profile and personal-setting operations are scoped to the user.</p>
 
 | Lifecycle | Operation |
 |---|---|
-| put | [PutAuditConfiguration](operations/API_PutAuditConfiguration.md) |
 | read | [GetAuditConfiguration](operations/API_GetAuditConfiguration.md) |
 
-- [PutAuditConfiguration](operations/API_PutAuditConfiguration.md)
 - [GetAuditConfiguration](operations/API_GetAuditConfiguration.md)
 
 ### AuditSearch
@@ -374,117 +359,6 @@ after it ends. Then <a href="operations/API_GetGraphRestoreJob.md">GetGraphResto
 - [GetGraphRestoreJob](operations/API_GetGraphRestoreJob.md)
 - [ListGraphRestoreJobs](operations/API_ListGraphRestoreJobs.md)
 
-### Invitation
-
-<p>An invitation for one verified email address to join an organization.</p>
-<p>Creating an invitation does not create a user or membership. The invited
-person signs in, verifies the same email address, and explicitly accepts.</p>
-
-| Lifecycle | Operation |
-|---|---|
-| create | [CreateInvitation](operations/API_CreateInvitation.md) |
-| delete | [DeleteInvitation](operations/API_DeleteInvitation.md) |
-| list | [ListInvitations](operations/API_ListInvitations.md) |
-
-- [CreateInvitation](operations/API_CreateInvitation.md)
-- [DeleteInvitation](operations/API_DeleteInvitation.md)
-- [ListInvitations](operations/API_ListInvitations.md)
-
-### Member
-
-<p>A person's membership of one organization.</p>
-<p>Membership is what lets someone sign in and see an organization at all.
-What they may then do inside it is decided separately, by the role bindings held
-against their user id.</p>
-
-| Lifecycle | Operation |
-|---|---|
-| put | [PutMember](operations/API_PutMember.md) |
-| read | [GetMember](operations/API_GetMember.md) |
-| delete | [DeleteMember](operations/API_DeleteMember.md) |
-| list | [ListMembers](operations/API_ListMembers.md) |
-
-- [PutMember](operations/API_PutMember.md)
-- [GetMember](operations/API_GetMember.md)
-- [DeleteMember](operations/API_DeleteMember.md)
-- [ListMembers](operations/API_ListMembers.md)
-
-### PrincipalPolicy
-
-<p>Admission rules for service-account credentials in an organization.</p>
-
-| Lifecycle | Operation |
-|---|---|
-| put | [PutPrincipalPolicy](operations/API_PutPrincipalPolicy.md) |
-| read | [GetPrincipalPolicy](operations/API_GetPrincipalPolicy.md) |
-| delete | [DeletePrincipalPolicy](operations/API_DeletePrincipalPolicy.md) |
-
-- [PutPrincipalPolicy](operations/API_PutPrincipalPolicy.md)
-- [GetPrincipalPolicy](operations/API_GetPrincipalPolicy.md)
-- [DeletePrincipalPolicy](operations/API_DeletePrincipalPolicy.md)
-
-### RoleBinding
-
-<p>A fixed set of product capabilities assigned to one user or service account. Historical records can name a retired API key.</p>
-<p>Leyline deliberately exposes roles rather than individual permissions or
-a customer policy language. Roles add up and there is no explicit deny.
-Only an owner can add or remove <code>owner</code>, <code>accessAdmin</code> and <code>auditAdmin</code>.
-Only users can hold these roles.</p>
-
-| Lifecycle | Operation |
-|---|---|
-| put | [PutRoleBinding](operations/API_PutRoleBinding.md) |
-| delete | [DeleteRoleBinding](operations/API_DeleteRoleBinding.md) |
-| list | [ListRoleBindings](operations/API_ListRoleBindings.md) |
-
-- [PutRoleBinding](operations/API_PutRoleBinding.md)
-- [DeleteRoleBinding](operations/API_DeleteRoleBinding.md)
-- [ListRoleBindings](operations/API_ListRoleBindings.md)
-- [ListRoles](operations/API_ListRoles.md)
-
-### ServiceAccount
-
-<p>An organization-owned workload identity. Creating an account gives it no access.
-Bind roles to it with <a href="operations/API_PutRoleBinding.md">PutRoleBinding</a>. It can hold any role whose
-<code>principalTypes</code> in <a href="operations/API_ListRoles.md">ListRoles</a> include <code>serviceAccount</code>. An API key
-authenticates as the account and uses its roles within their bound scopes.
-Only users hold <code>owner</code>, <code>accessAdmin</code> and <code>auditAdmin</code>, so API keys cannot
-manage members, invitations, role bindings, service accounts or keys.</p>
-
-| Lifecycle | Operation |
-|---|---|
-| create | [CreateServiceAccount](operations/API_CreateServiceAccount.md) |
-| read | [GetServiceAccount](operations/API_GetServiceAccount.md) |
-| update | [UpdateServiceAccount](operations/API_UpdateServiceAccount.md) |
-| delete | [DeleteServiceAccount](operations/API_DeleteServiceAccount.md) |
-| list | [ListServiceAccounts](operations/API_ListServiceAccounts.md) |
-
-- [CreateServiceAccount](operations/API_CreateServiceAccount.md)
-- [GetServiceAccount](operations/API_GetServiceAccount.md)
-- [UpdateServiceAccount](operations/API_UpdateServiceAccount.md)
-- [DeleteServiceAccount](operations/API_DeleteServiceAccount.md)
-- [ListServiceAccounts](operations/API_ListServiceAccounts.md)
-
-### ServiceAccountApiKey
-
-<p>A credential belonging permanently to one service account. Its permissions
-come from that account's role bindings. The secret is returned only when
-the credential is created; reads never return it.</p>
-
-| Lifecycle | Operation |
-|---|---|
-| create | [CreateServiceAccountApiKey](operations/API_CreateServiceAccountApiKey.md) |
-| read | [GetServiceAccountApiKey](operations/API_GetServiceAccountApiKey.md) |
-| delete | [DeleteServiceAccountApiKey](operations/API_DeleteServiceAccountApiKey.md) |
-| list | [ListServiceAccountApiKeys](operations/API_ListServiceAccountApiKeys.md) |
-
-- [CreateServiceAccountApiKey](operations/API_CreateServiceAccountApiKey.md)
-- [GetServiceAccountApiKey](operations/API_GetServiceAccountApiKey.md)
-- [DeleteServiceAccountApiKey](operations/API_DeleteServiceAccountApiKey.md)
-- [ListServiceAccountApiKeys](operations/API_ListServiceAccountApiKeys.md)
-- [DeleteServiceAccountApiKeyExpiration](operations/API_DeleteServiceAccountApiKeyExpiration.md)
-- [PutServiceAccountApiKeyExpiration](operations/API_PutServiceAccountApiKeyExpiration.md)
-
 ### SpendCap
 
 <p>An organization's monthly spend cap: one organization-wide limit. It is
@@ -493,13 +367,9 @@ before work is refused.</p>
 
 | Lifecycle | Operation |
 |---|---|
-| put | [PutSpendCap](operations/API_PutSpendCap.md) |
 | read | [GetSpendCap](operations/API_GetSpendCap.md) |
-| delete | [DeleteSpendCap](operations/API_DeleteSpendCap.md) |
 
-- [PutSpendCap](operations/API_PutSpendCap.md)
 - [GetSpendCap](operations/API_GetSpendCap.md)
-- [DeleteSpendCap](operations/API_DeleteSpendCap.md)
 
 ### Service operations
 
