@@ -12,7 +12,149 @@ const DATA = ['changes.json', 'describe.json', 'openapi.json', 'sdks.json'];
 const DOWNLOADS = [...DATA, 'llms.txt', 'llms-full.txt'];
 const INPUTS = 'api';
 const SERVED = 'public/docs/api';
+const GUIDES = 'content/docs';
 const INVENTORY = `${INPUTS}/.crucible`;
+
+function kebab(name) {
+  return name
+    .replace(/([a-z0-9])([A-Z])/g, '$1-$2')
+    .replace(/([A-Z]+)([A-Z][a-z])/g, '$1-$2')
+    .toLowerCase();
+}
+
+function stripInlineCode(line) {
+  let out = '';
+  let i = 0;
+  while (i < line.length) {
+    if (line[i] !== '`') {
+      out += line[i++];
+      continue;
+    }
+    let ticks = 0;
+    while (i + ticks < line.length && line[i + ticks] === '`') ticks++;
+    const delimiter = '`'.repeat(ticks);
+    const close = line.indexOf(delimiter, i + ticks);
+    if (close === -1) {
+      out += line.slice(i);
+      break;
+    }
+    i = close + ticks;
+  }
+  return out;
+}
+
+function buildValidApiRoutes(describe, present) {
+  const routes = new Set([
+    '/docs/api',
+    '/docs/api.md',
+    '/docs/api/changelog',
+    '/docs/api/changelog.md',
+    '/docs/api/changelog.xml',
+  ]);
+
+  // Mirror src/lib/api/source.ts and src/lib/api/reference.ts: only
+  // operations and resources placed via navigation get pages.
+  for (const entry of describe.navigation ?? []) {
+    if (entry.resource && describe.resources?.[entry.resource]) {
+      const slug = kebab(describe.resources[entry.resource].name);
+      routes.add(`/docs/api/resources/${slug}`);
+      routes.add(`/docs/api/resources/${slug}.md`);
+    }
+    for (const opId of entry.operations ?? []) {
+      const op = describe.operations?.[opId];
+      if (!op) continue;
+      const slug = kebab(op.name);
+      routes.add(`/docs/api/${slug}`);
+      routes.add(`/docs/api/${slug}.md`);
+    }
+  }
+
+  // Only non-I/O structures, unions, and enums get /docs/api/types/<slug>/ pages.
+  const ioShapes = new Set();
+  for (const op of Object.values(describe.operations ?? {})) {
+    if (op.input) ioShapes.add(op.input);
+    if (op.output) ioShapes.add(op.output);
+  }
+  const pagedShapeKinds = new Set(['structure', 'union', 'enum', 'intEnum']);
+  for (const shape of Object.values(describe.shapes ?? {})) {
+    if (!pagedShapeKinds.has(shape.kind) || ioShapes.has(shape.id)) continue;
+    const slug = kebab(shape.name);
+    routes.add(`/docs/api/types/${slug}`);
+    routes.add(`/docs/api/types/${slug}.md`);
+  }
+
+  // Served reference downloads and generated Markdown sources under public/docs/api/.
+  for (const path of present) {
+    if (path.startsWith(`${SERVED}/`)) {
+      routes.add(`/${path.slice('public/'.length)}`);
+    }
+  }
+  return routes;
+}
+
+function validateGuideApiLinks(describe, present) {
+  if (!existsSync(GUIDES)) return 0;
+  const validRoutes = buildValidApiRoutes(describe, present);
+  const guideFiles = files(GUIDES)
+    .filter((path) => /\.(?:md|mdx)$/i.test(path))
+    .sort();
+  const broken = [];
+  let checked = 0;
+
+  const patterns = [
+    /\]\(\s*(?:<(\/docs\/api(?:\.md|\/[^>\s]*)?(?:[?#][^>\s]*)?)>|(\/docs\/api(?:\.md|\/[^\s)]*)?(?:[?#][^\s)]*)?))(?:\s+[^)]*)?\)/g,
+    /^\s*\[[^\]]+\]:\s*(?:<(\/docs\/api(?:\.md|\/[^>\s]*)?(?:[?#][^>\s]*)?)>|(\/docs\/api(?:\.md|\/[^\s]*)?(?:[?#][^\s]*)?))(?:\s|$)/g,
+    /\bhref\s*=\s*\{?\s*(?:"(\/docs\/api(?:\.md|\/[^"?#]*)?(?:[?#][^"]*)?)"|'(\/docs\/api(?:\.md|\/[^'?#]*)?(?:[?#][^']*)?)')\s*\}?/g,
+  ];
+
+  for (const file of guideFiles) {
+    const lines = readFileSync(file, 'utf8').split(/\r?\n/);
+    let fence = null;
+    for (let i = 0; i < lines.length; i++) {
+      const rawLine = lines[i];
+      const fenceMatch = rawLine.match(/^\s*(`{3,}|~{3,})(.*)$/);
+      if (fenceMatch) {
+        const [, marker, rest] = fenceMatch;
+        if (!fence) {
+          // CommonMark backtick info strings cannot contain backticks, so a
+          // single-line inline code span like ```foo``` does not open a fence.
+          if (marker[0] !== '`' || !rest.includes('`')) {
+            fence = { char: marker[0], len: marker.length };
+            continue;
+          }
+        } else if (marker[0] === fence.char && marker.length >= fence.len && rest.trim() === '') {
+          fence = null;
+          continue;
+        }
+      }
+      if (fence) continue;
+
+      const line = stripInlineCode(rawLine);
+      for (const pattern of patterns) {
+        pattern.lastIndex = 0;
+        for (const match of line.matchAll(pattern)) {
+          const href = match[1] ?? match[2];
+          if (!href) continue;
+          checked++;
+          const withoutSuffix = href.split(/[?#]/)[0];
+          const hasTrailingSlash = withoutSuffix.endsWith('/');
+          const normalized = hasTrailingSlash ? withoutSuffix.replace(/\/+$/, '') : withoutSuffix;
+          const fileRouteWithSlash = hasTrailingSlash && /\.[a-z0-9]+$/i.test(normalized);
+          if (fileRouteWithSlash || !validRoutes.has(normalized)) {
+            broken.push(`${file}:${i + 1}: broken API reference link ${JSON.stringify(href)}`);
+          }
+        }
+      }
+    }
+  }
+
+  if (broken.length) {
+    fail(
+      `dead /docs/api/ link${broken.length === 1 ? '' : 's'} in guides (${broken.length} issue${broken.length === 1 ? '' : 's'}):\n  ${broken.slice(0, 50).join('\n  ')}`,
+    );
+  }
+  return checked;
+}
 
 // Allowlist for Crucible-generated HTML rendered with dangerouslySetInnerHTML.
 // Any unexpected tag, attribute, or URL scheme fails the check before build.
@@ -275,5 +417,7 @@ const htmlFieldsChecked =
   validateReferenceHtml(sdks, `${INPUTS}/sdks.json`) +
   validateReferenceHtml(changes, `${INPUTS}/changes.json`);
 
-console.log(`API reference ${packageVersion}: API version ${describe.service.version}, ${Object.keys(sdks.sdks).length} SDKs, ${present.size} files, ${htmlFieldsChecked} HTML fields validated.`);
+const guideApiLinksChecked = validateGuideApiLinks(describe, present);
+
+console.log(`API reference ${packageVersion}: API version ${describe.service.version}, ${Object.keys(sdks.sdks).length} SDKs, ${present.size} files, ${htmlFieldsChecked} HTML fields, ${guideApiLinksChecked} guide API links validated.`);
 output(true);

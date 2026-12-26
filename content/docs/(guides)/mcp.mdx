@@ -21,7 +21,7 @@ Create a service account for the app before you connect it. A dedicated account 
 2. Under the account's roles, choose **Grant** and add **Graph reader** (`graphReader`) on each graph the app should read. To cover every graph in the organization, grant the role on all graphs.
 3. Grant **Graph writer** (`graphWriter`) only if the app should change data.
 
-The service account does not need an API key. See [Manage access](/docs/operations/access/) to do the same through the API.
+The service account does not need an API key. See [Manage access](/docs/operations/access/) for roles, key policies, and account management.
 
 You need the `owner` or `accessAdmin` role in the organization to approve an app, because approval requires permission to manage API keys. Each person approves their own connections, so everyone who connects an app needs one of these roles.
 
@@ -179,7 +179,7 @@ A larger result fails with `ResultTooLarge`. Add a `LIMIT`, return fewer propert
 
 There is no separate row cap or read unit cap for MCP. The execution limits of [ExecuteQuery](/docs/api/execute-query/) apply, so a query can also fail with `queryTimeout` or `rowLimitExceeded`. `estimate_query` helps an app check a query's cost first, but an estimate is not a spending limit.
 
-MCP calls share the organization's request rate limits, and queries are metered like any other. See [Handle limits and read usage](/docs/operations/limits-and-usage/) for retries and usage, and [PutSpendCap](/docs/api/put-spend-cap/) to cap monthly spending.
+MCP calls share the organization's request rate limits, and queries are metered like any other. See [Handle limits and read usage](/docs/operations/limits-and-usage/) for retries and usage, and set a monthly spend cap in the [console](https://console.leylinedb.com) (or read the active cap with [GetSpendCap](/docs/api/get-spend-cap/)).
 
 ## Review and revoke access
 
