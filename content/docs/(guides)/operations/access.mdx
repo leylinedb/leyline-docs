@@ -1,21 +1,27 @@
 ---
 title: Manage access
-description: Invite people, scope API keys, and recover access to the console.
+description: Manage organizations, members, service accounts, API keys, and security policies in the Leyline Console.
 ---
 
-Manage access in the organization that owns the graph. Use a human console account for administration and give each application its own credential.
+Manage access and organization settings in the [Leyline Console](https://console.leylinedb.com) for the organization that owns your graphs. Operations that manage organizations, members, invitations, roles and role bindings, service accounts, API keys, credential policies, monthly spend caps, and audit configuration require a signed-in console session rather than an API key, and are managed through the console rather than the public SDKs.
 
-## Invite people
+Use a human console account for administration and give each application its own service account and API key.
 
-Use the organization console or [CreateInvitation](/docs/api/create-invitation/) to invite a person by email. Include the role assignments they need and ask them to accept while signed in with the invited email. Review pending invitations with [ListInvitations](/docs/api/list-invitations/) and revoke an invitation you no longer intend to grant with [DeleteInvitation](/docs/api/delete-invitation/).
+## Invite and manage members
+
+Invite a person by email from the organization's access settings in the console, including the role assignments they need. Ask them to accept while signed in with the invited email. From the same console view, review or revoke pending invitations, update member roles, and remove members who no longer need access.
 
 ## Scope and rotate API keys
 
-1. Call [CreateServiceAccount](/docs/api/create-service-account/), then [CreateServiceAccountApiKey](/docs/api/create-service-account-api-key/). Store the returned `secret` in your secret manager and keep `apiKey.id` for rotation.
-2. Use [ListRoles](/docs/api/list-roles/) to choose the role and scope for the service account. Grant `graphReader` on one graph for a read-only client. For the quickstart, grant `graphCreator` on the organization.
-3. Use [PutRoleBinding](/docs/api/put-role-binding/) with `principalType: 'serviceAccount'` and the service account ID as `principalId`. Set `scopeType` and `scopeId` to the graph or organization and its ID. Supply the complete `roles` array for that binding. To avoid overwriting concurrent edits, pass `expectedRevision` set to the binding's current `revision` from [ListRoleBindings](/docs/api/list-role-bindings/) (or `0` to require no existing binding); a stale revision returns [ConflictException](/docs/api/types/conflict-exception/) (`versionMismatch`). Omitting `expectedRevision` replaces the binding unconditionally. Removing a role does not take effect instantaneously everywhere: an already-authorized request can complete, cached authorization decisions may briefly continue to grant reads until refreshed, and a sandbox that already authorized a graph data write may briefly accept new writes. Management changes are evaluated fresh, so the principal's next management call under a removed role is refused. Check access as the key before deploying it.
-4. To rotate, create a replacement key for the same service account, update the application secret, and verify access. Revoke the previous key with [DeleteServiceAccountApiKey](/docs/api/delete-service-account-api-key/). Use [PutServiceAccountApiKeyExpiration](/docs/api/put-service-account-api-key-expiration/) to set an expiry.
-5. To enforce an organization-wide cap on API-key lifetimes, call [PutPrincipalPolicy](/docs/api/put-principal-policy/) with `serviceAccounts.apiKeys.maxLifetimeSeconds` (from 3,600 seconds / 1 hour to 315,360,000 seconds / 10 years, measured from creation). Adding or tightening the cap leaves existing keys' expiries in place, while every new key and every expiry update through [PutServiceAccountApiKeyExpiration](/docs/api/put-service-account-api-key-expiration/) must satisfy the active cap. Remove the cap with [DeletePrincipalPolicy](/docs/api/delete-principal-policy/).
+1. In the console, open **Access**, then **Service accounts**, and create a dedicated service account for the application. Create an API key for that service account, store the returned secret in your secret manager, and record the key ID for rotation.
+2. Assign only the roles and scopes the service account needs. Grant `graphReader` on one graph for a read-only client. For the [quickstart](/docs/quickstart/), grant `graphCreator` at organization scope.
+3. Review and edit role bindings on the service account or target graph in the console. Removing a role does not take effect instantaneously everywhere: an already-authorized request can complete, cached authorization decisions may briefly continue to grant reads until refreshed, and a sandbox that already authorized a graph data write may briefly accept new writes. Management changes are evaluated fresh, so the principal's next management call under a removed role is refused. Check access with the key before deploying it.
+4. To rotate a key, create a replacement key for the same service account in the console, update the application secret, verify access, and revoke the previous key. Set or update key expirations from the service account's keys list.
+5. To enforce an organization-wide cap on API-key lifetimes, configure the organization's credential admission policy in the console (from 1 hour to 10 years, measured from creation). Adding or tightening the cap leaves existing keys' expiries in place, while every new key and every expiry update must satisfy the active cap.
+
+## Manage organization settings
+
+Configure organization details, monthly spend caps, and audit settings in the console. You can also review the organization's active quotas in the console; request increases to adjustable quotas through support. Applications with an appropriate service-account role can still inspect spend caps and balances through [GetSpendCap](/docs/api/get-spend-cap/) and [GetBalance](/docs/api/get-balance/), and search audit events with [StartAuditSearch](/docs/api/start-audit-search/).
 
 ## Connect AI apps
 
@@ -25,10 +31,10 @@ Apps that connect through the [MCP server](/docs/mcp/) use OAuth and act as a se
 
 Store recovery codes securely when enrolling in MFA. If you lose your authenticator, use the console recovery flow with your email, password, and an unused code. Without a code, the recovery hold takes 48 hours and can be cancelled through verified email or by another organization owner. Re-enroll MFA after recovery. For Google sign-in, recover access through Google.
 
-For 24 hours after a completed recovery hold clears your second factor, the following operations are refused with [ConflictException](/docs/api/types/conflict-exception/) (`mfaRecentlyRecovered`):
+For 24 hours after a completed recovery hold clears your second factor, the following actions are refused (`mfaRecentlyRecovered`):
 
-- Creating service accounts ([CreateServiceAccount](/docs/api/create-service-account/)) and creating service-account API keys ([CreateServiceAccountApiKey](/docs/api/create-service-account-api-key/)).
+- Creating service accounts and creating service-account API keys.
 - Approving an app's access to the [MCP server](/docs/mcp/).
-- Changing or deleting the organization's credential admission policy ([PutPrincipalPolicy](/docs/api/put-principal-policy/), [DeletePrincipalPolicy](/docs/api/delete-principal-policy/)).
-- Adding or removing the `owner` role ([PutRoleBinding](/docs/api/put-role-binding/), [DeleteRoleBinding](/docs/api/delete-role-binding/)).
-- Setting, changing, or removing the organization's monthly spend cap ([PutSpendCap](/docs/api/put-spend-cap/), [DeleteSpendCap](/docs/api/delete-spend-cap/)).
+- Changing or removing the organization's credential admission policy.
+- Adding or removing the `owner` role on a role binding.
+- Setting, changing, or removing the organization's monthly spend cap.
