@@ -3,7 +3,7 @@ title: Manage access
 description: Manage organizations, members, service accounts, API keys, and security policies in the Leyline Console.
 ---
 
-Manage access and organization settings in the [Leyline Console](https://console.leylinedb.com) for the organization that owns your graphs. Operations that manage organizations, members, invitations, roles and role bindings, service accounts, API keys, credential policies, monthly spend caps, quotas, and audit configuration require a signed-in console session rather than an API key, and are managed through the console rather than the public SDKs.
+Manage access and organization settings in the [Leyline Console](https://console.leylinedb.com) for the organization that owns your graphs. Operations that manage organizations, members, invitations, roles and role bindings, service accounts, API keys, credential policies, monthly spend caps, and audit configuration require a signed-in console session rather than an API key, and are managed through the console rather than the public SDKs.
 
 Use a human console account for administration and give each application its own service account and API key.
 
@@ -21,7 +21,7 @@ Invite a person by email from the organization's access settings in the console,
 
 ## Manage organization settings
 
-Configure organization details, monthly spend caps, quotas, and audit settings in the console. Applications with an appropriate service-account role can still inspect read-only usage and spend-cap state through the API, such as [GetSpendCap](/docs/api/get-spend-cap/), [GetBalance](/docs/api/get-balance/), and [StartAuditSearch](/docs/api/start-audit-search/).
+Configure organization details, monthly spend caps, and audit settings in the console. You can also review the organization's active quotas in the console; request increases to adjustable quotas through support. Applications with an appropriate service-account role can still inspect spend caps and balances through [GetSpendCap](/docs/api/get-spend-cap/) and [GetBalance](/docs/api/get-balance/), and search audit events with [StartAuditSearch](/docs/api/start-audit-search/).
 
 ## Connect AI apps
 
