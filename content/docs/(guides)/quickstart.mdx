@@ -49,7 +49,7 @@ export LEYLINE_TOKEN
 
 ## Create, write, and read
 
-Each example calls `https://api.leylinedb.com` and supplies bearer authentication, `Leyline-Version: {{api.version}}`, and the required `x-amz-content-sha256` digest. The TypeScript and Python SDKs default to `https://api.leylinedb.com`; the Rust SDK reads it from `LEYLINE_ENDPOINT`. The [HTTP guide](/docs/sdk/http/) covers requests sent without an SDK.
+Each example calls `https://api.leylinedb.com` and supplies bearer authentication, `Leyline-Version: {{api.version}}`, and the required `x-amz-content-sha256` digest. The TypeScript and Python SDKs default to `https://api.leylinedb.com`; the Rust SDK has no default endpoint, so the example reads `LEYLINE_ENDPOINT` and passes it to `runtime::Config::new(endpoint)`. The [HTTP guide](/docs/sdk/http/) covers requests sent without an SDK.
 
 <Tabs items={['TypeScript', 'Python', 'Rust']}>
 <Tab value="TypeScript">

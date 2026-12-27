@@ -195,7 +195,40 @@ function tabs(markdown: string): string {
     else out.push(line);
   }
   if (inTab) flushTab();
-  return out.join('\n').replace(/\n{3,}/g, '\n\n');
+  // Collapse consecutive blank lines only outside fenced code blocks so
+  // significant blank lines inside code samples stay intact.
+  const collapsed: string[] = [];
+  let blankRun = 0;
+  let collapseFence: { char: string; len: number } | null = null;
+  for (const line of out) {
+    const fenceMatch = line.match(/^\s*(`{3,}|~{3,})(.*)$/);
+    if (fenceMatch) {
+      const [, marker, rest] = fenceMatch;
+      if (!collapseFence) {
+        if (marker[0] !== '`' || !rest.includes('`')) {
+          collapseFence = { char: marker[0], len: marker.length };
+        }
+      } else if (marker[0] === collapseFence.char && marker.length >= collapseFence.len && rest.trim() === '') {
+        collapseFence = null;
+      }
+      blankRun = 0;
+      collapsed.push(line);
+      continue;
+    }
+    if (collapseFence) {
+      blankRun = 0;
+      collapsed.push(line);
+      continue;
+    }
+    if (line === '') {
+      blankRun++;
+      if (blankRun > 1) continue;
+    } else {
+      blankRun = 0;
+    }
+    collapsed.push(line);
+  }
+  return collapsed.join('\n');
 }
 
 function readCrucible(urlPath: string): { fromDir: string; markdown: string } {
