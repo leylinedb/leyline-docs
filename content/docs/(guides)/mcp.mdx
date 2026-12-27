@@ -1,6 +1,6 @@
 ---
 title: MCP server
-description: Connect Claude, Codex, Cursor, Gemini CLI, OpenCode, Grok, and other MCP clients to your graphs with OAuth and a scoped service account.
+description: Connect Claude, Codex, Cursor, Gemini CLI, Google Antigravity, OpenCode, Grok, and other MCP clients to your graphs with OAuth and a scoped service account.
 ---
 
 Leyline hosts a [Model Context Protocol](https://modelcontextprotocol.io) (MCP) server that lets an AI app list your graphs, inspect their indexes, and run Cypher. The endpoint is:
@@ -101,6 +101,30 @@ gemini mcp add --transport http leyline https://mcp.leylinedb.com/mcp
 
 Add `--scope user` to use it in all your projects. Start `gemini` and run `/mcp auth leyline` to sign in and approve access in the Leyline console. You do not need a client ID or secret.
 
+### Google Antigravity
+
+Add the server with the CLI:
+
+```sh
+agy mcp add --type http leyline https://mcp.leylinedb.com/mcp
+```
+
+Then open Antigravity CLI, run `/mcp`, select `leyline`, and choose **Authenticate** to approve access in the Leyline console.
+
+In the Antigravity app, open **Plugins > Installed > MCP Servers**, click **Add MCP Server (+)**, click **+ Custom**, enter `https://mcp.leylinedb.com/mcp`, leave **OAuth client** set to **Automatic**, click **Add**, then click **Authenticate**.
+
+Alternatively, configure `~/.gemini/config/mcp_config.json` (global) or `.agents/mcp_config.json` (workspace):
+
+```json
+{
+  "mcpServers": {
+    "leyline": {
+      "serverUrl": "https://mcp.leylinedb.com/mcp"
+    }
+  }
+}
+```
+
 ### OpenCode
 
 Add the server, then sign in:
@@ -160,10 +184,10 @@ A request without a valid token gets a `401` response. Its `WWW-Authenticate` he
 
 A client identifies itself in one of two ways:
 
-- **Client ID Metadata Document:** accepted from `claude.ai`, `chatgpt.com`, `vscode.dev`, `cursor.com`, `opencode.ai`, and `grok.com`.
+- **Client ID Metadata Document:** accepted from `claude.ai`, `chatgpt.com`, `vscode.dev`, `cursor.com`, `opencode.ai`, `grok.com`, and `antigravity.google`.
 - **Dynamic Client Registration:** open to any client. A registration lasts 90 days, and access approved through it ends no later than the registration does.
 
-Browser requests to the endpoint are accepted only from the same six sites.
+Browser requests to the endpoint are accepted only from the same seven sites.
 
 If a client lists `grant_types`, the list must include `authorization_code`. Add `refresh_token` to receive refresh tokens. A client that omits `refresh_token`, or the whole list, receives only an access token, so you must approve access again when it expires. Other grant types in the list are ignored.
 
