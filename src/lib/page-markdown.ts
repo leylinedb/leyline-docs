@@ -134,6 +134,70 @@ function callouts(markdown: string): string {
   });
 }
 
+/**
+ * Convert `<Tabs>` / `<Tab value="...">` MDX blocks into plain Markdown headings.
+ * Fumadocs's processed Markdown indents each `<Tab>` body by one level, so strip
+ * that shared leading indent (otherwise fenced code turns into an indented block).
+ */
+function tabs(markdown: string): string {
+  const out: string[] = [];
+  let fence: { char: string; len: number } | null = null;
+  let inTab = false;
+  let tabLines: string[] = [];
+
+  const flushTab = () => {
+    let minIndent = Infinity;
+    for (const line of tabLines) {
+      if (!line.trim()) continue;
+      const match = line.match(/^ */);
+      if (match) minIndent = Math.min(minIndent, match[0].length);
+    }
+    const strip = Number.isFinite(minIndent) ? minIndent : 0;
+    for (const line of tabLines) {
+      out.push(line.slice(Math.min(strip, line.length)));
+    }
+    tabLines = [];
+  };
+
+  for (const line of markdown.split('\n')) {
+    const trimmed = line.trim();
+    if (!fence) {
+      if (/^<Tabs(?:\s[^>]*)?>$/.test(trimmed) || trimmed === '</Tabs>') {
+        continue;
+      }
+      const tabOpen = trimmed.match(/^<Tab\s+value=(?:"([^"]*)"|'([^']*)')\s*>$/);
+      if (tabOpen) {
+        inTab = true;
+        tabLines = [];
+        out.push(`### ${tabOpen[1] ?? tabOpen[2]}`, '');
+        continue;
+      }
+      if (trimmed === '</Tab>' && inTab) {
+        flushTab();
+        inTab = false;
+        continue;
+      }
+    }
+
+    const fenceMatch = line.match(/^\s*(`{3,}|~{3,})(.*)$/);
+    if (fenceMatch) {
+      const [, marker, rest] = fenceMatch;
+      if (!fence) {
+        if (marker[0] !== '`' || !rest.includes('`')) {
+          fence = { char: marker[0], len: marker.length };
+        }
+      } else if (marker[0] === fence.char && marker.length >= fence.len && rest.trim() === '') {
+        fence = null;
+      }
+    }
+
+    if (inTab) tabLines.push(line);
+    else out.push(line);
+  }
+  if (inTab) flushTab();
+  return out.join('\n').replace(/\n{3,}/g, '\n\n');
+}
+
 function readCrucible(urlPath: string): { fromDir: string; markdown: string } {
   const rel = urlPath.replace(/^\/docs\/api\/src\//, '');
   // The name is chosen per page. Ignore it for tracing so the build does not
@@ -305,7 +369,7 @@ function guideDocument(page: DocsPage): Promise<string> {
         body = (await data.getText('raw')).replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n/, '');
       }
     }
-    body = callouts(rewriteHrefs(body.trim(), siteHref));
+    body = tabs(callouts(rewriteHrefs(body.trim(), siteHref))).trim();
     const intro = description ? `${description}\n\n` : '';
     return `# ${title}\n\n${intro}${body}\n`;
   })();
