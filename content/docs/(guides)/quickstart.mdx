@@ -1,15 +1,18 @@
 ---
 title: Quickstart
-description: Create a graph, write a small fixture, and read it back with the TypeScript SDK.
+description: Create a graph, write a small fixture, and read it back with the TypeScript, Python, or Rust SDK.
 ---
 
-Create a disposable graph in a test organization with `@leylinedb/client@{{sdk.ts.version}}` and API release `{{api.version}}`. Use Node.js 22.18 or later. The same calls are in the [Python SDK](/docs/sdk/python/) (`leylinedb` on PyPI) and the [Rust SDK](/docs/sdk/rust/) (`leylinedb` on crates.io).
+Create a disposable graph in a test organization with API release `{{api.version}}` using the TypeScript SDK (`@leylinedb/client@{{sdk.ts.version}}`, Node.js 22.18 or later), the Python SDK (`leylinedb=={{sdk.python.version}}`, Python 3.11 or later), or the Rust SDK (`leylinedb@{{sdk.rust.version}}`, Rust 1.88 or later). See the [TypeScript SDK](/docs/sdk/typescript/), [Python SDK](/docs/sdk/python/), and [Rust SDK](/docs/sdk/rust/) guides for full details.
 
 ## Set up the organization and key
 
 1. [Sign up](https://console.leylinedb.com/signup) or [sign in](https://console.leylinedb.com/signin). Create a test organization or select one where you can manage API keys and role bindings. Copy its organization ID.
-2. Create a dedicated service account and an API key for it. Save the secret when shown. Grant the service account `graphCreator` at organization scope. Creating a graph grants the caller `graphAdmin` on that graph. See [Manage access](/docs/operations/access/).
-3. Install the SDK in an empty directory. The package is public on npm, so installing it needs no token. The Leyline API key authenticates graph calls.
+2. Create a dedicated service account and an API key for it. Save the secret when shown (you will export it as `LEYLINE_TOKEN`). Grant the service account `graphCreator` at organization scope. Creating a graph grants the caller `graphAdmin` on that graph. See [Manage access](/docs/operations/access/).
+3. Install the SDK in a new project directory and export your credentials. All three packages are public, so installing them needs no token. The Leyline API key authenticates graph calls.
+
+<Tabs items={['TypeScript', 'Python', 'Rust']}>
+<Tab value="TypeScript">
 
 ```sh
 npm install @leylinedb/client@{{sdk.ts.version}}
@@ -18,9 +21,40 @@ read -rsp 'Leyline API key: ' LEYLINE_TOKEN
 export LEYLINE_TOKEN
 ```
 
+</Tab>
+<Tab value="Python">
+
+```sh
+pip install leylinedb=={{sdk.python.version}}
+export LEYLINE_ORGANIZATION_ID='YOUR_ORGANIZATION_ID'
+read -rsp 'Leyline API key: ' LEYLINE_TOKEN
+export LEYLINE_TOKEN
+```
+
+</Tab>
+<Tab value="Rust">
+
+```sh
+cargo init leyline-quickstart && cd leyline-quickstart
+cargo add leylinedb@{{sdk.rust.version}}
+cargo add tokio --features macros,rt-multi-thread,time
+export LEYLINE_ORGANIZATION_ID='YOUR_ORGANIZATION_ID'
+export LEYLINE_ENDPOINT='https://api.leylinedb.com'
+read -rsp 'Leyline API key: ' LEYLINE_TOKEN
+export LEYLINE_TOKEN
+```
+
+</Tab>
+</Tabs>
+
 ## Create, write, and read
 
-Save this as `quickstart.mts`. The SDK uses `https://api.leylinedb.com` and supplies bearer authentication, `Leyline-Version: {{api.version}}`, and the required `x-amz-content-sha256` digest. The [HTTP guide](/docs/sdk/http/) covers requests sent without an SDK.
+Each example calls `https://api.leylinedb.com` and supplies bearer authentication, `Leyline-Version: {{api.version}}`, and the required `x-amz-content-sha256` digest. The TypeScript and Python SDKs default to `https://api.leylinedb.com`; the Rust SDK has no default endpoint, so the example reads `LEYLINE_ENDPOINT` and passes it to `runtime::Config::new(endpoint)`. The [HTTP guide](/docs/sdk/http/) covers requests sent without an SDK.
+
+<Tabs items={['TypeScript', 'Python', 'Rust']}>
+<Tab value="TypeScript">
+
+Save this as `quickstart.mts` and run `node quickstart.mts`.
 
 ```ts
 import { randomUUID } from 'node:crypto';
@@ -84,6 +118,203 @@ const result = await client.executeQuery({
 console.log(result.columns, result.rows);
 ```
 
-Run `node quickstart.mts`. Expect columns `source` and `target` and one row with `ada` and `grace`. The generation bound makes the read include the completed write.
+</Tab>
+<Tab value="Python">
+
+Save this as `quickstart.py` and run `python3 quickstart.py`.
+
+```python
+import os
+import time
+import uuid
+import leylinedb
+
+organization_id = os.environ.get("LEYLINE_ORGANIZATION_ID")
+token = os.environ.get("LEYLINE_TOKEN")
+if not organization_id or not token:
+    raise RuntimeError("Set LEYLINE_ORGANIZATION_ID and LEYLINE_TOKEN.")
+
+client = leylinedb.LeylineClient(token=token)
+created = client.create_graph(
+    leylinedb.CreateGraphInput(
+        organization_id=organization_id,
+        name=f"quickstart-{uuid.uuid4()}",
+    )
+)
+graph_id = created.graph.id
+print("Graph ID", graph_id)
+
+accepted = client.execute_query(
+    leylinedb.ExecuteQueryInput(
+        organization_id=organization_id,
+        graph_id=graph_id,
+        query="CREATE (a:Person {key: $from})-[:FOLLOWS]->(b:Person {key: $to})",
+        parameters={
+            "from": leylinedb.ResultValue(string="ada"),
+            "to": leylinedb.ResultValue(string="grace"),
+        },
+        client_token=str(uuid.uuid4()),
+    )
+)
+
+generation = accepted.generation
+if accepted.execution_mode == leylinedb.QueryExecutionMode.QUEUED:
+    write_id = accepted.write_id
+    if write_id is None or write_id is leylinedb.UNSET:
+        raise RuntimeError("Queued write is missing its ID.")
+    print("Write ID", write_id)
+
+    deadline = time.monotonic() + 60.0
+    wait_seconds = 0.5
+    while True:
+        status_response = client.get_write(
+            leylinedb.GetWriteInput(
+                organization_id=organization_id,
+                graph_id=graph_id,
+                write_id=write_id,
+            )
+        )
+        write = status_response.write
+        if write.status == leylinedb.WriteStatus.REJECTED:
+            raise RuntimeError(f"Write rejected: {write.rejection_reason}")
+        if (
+            write.status == leylinedb.WriteStatus.SUCCEEDED
+            and write.generation is not None
+            and write.generation is not leylinedb.UNSET
+        ):
+            generation = write.generation
+            break
+        if time.monotonic() >= deadline:
+            raise RuntimeError(f"Write still unresolved. Check GetWrite for {write_id}.")
+        time.sleep(wait_seconds)
+        wait_seconds = min(wait_seconds * 2, 4.0)
+
+if generation is None or generation is leylinedb.UNSET:
+    raise RuntimeError("The write did not return a generation.")
+
+result = client.execute_query(
+    leylinedb.ExecuteQueryInput(
+        organization_id=organization_id,
+        graph_id=graph_id,
+        query="MATCH (a:Person {key: $key})-[:FOLLOWS]->(b:Person) RETURN a.key AS source, b.key AS target LIMIT 5",
+        parameters={"key": leylinedb.ResultValue(string="ada")},
+        read_view=leylinedb.GraphReadView(at_least_generation=generation),
+    )
+)
+print(result.columns, result.rows)
+```
+
+</Tab>
+<Tab value="Rust">
+
+Replace `src/main.rs` with this code and run `cargo run`.
+
+```rust
+use std::collections::BTreeMap;
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
+use leylinedb::*;
+
+#[tokio::main]
+async fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let organization_id = std::env::var("LEYLINE_ORGANIZATION_ID")?;
+    let endpoint = std::env::var("LEYLINE_ENDPOINT")?;
+    let token = std::env::var("LEYLINE_TOKEN")?;
+
+    let client = LeylineClient::new(
+        runtime::Config::new(endpoint).token(runtime::Token::fixed(token)),
+    );
+
+    let nonce = SystemTime::now().duration_since(UNIX_EPOCH)?.as_nanos();
+    let created = client
+        .create_graph(
+            CreateGraphInput::builder()
+                .organization_id(organization_id.clone())
+                .name(format!("quickstart-{nonce}"))
+                .build()?,
+        )
+        .await?;
+    let graph_id = created.graph().id().to_owned();
+    println!("Graph ID {graph_id}");
+
+    let accepted = client
+        .execute_query(
+            ExecuteQueryInput::builder()
+                .organization_id(organization_id.clone())
+                .graph_id(graph_id.clone())
+                .query("CREATE (a:Person {key: $from})-[:FOLLOWS]->(b:Person {key: $to})")
+                .parameters(BTreeMap::from([
+                    ("from".to_owned(), Some(ResultValue::String("ada".to_owned()))),
+                    ("to".to_owned(), Some(ResultValue::String("grace".to_owned()))),
+                ]))
+                .client_token(format!("quickstart-{nonce}"))
+                .build()?,
+        )
+        .await?;
+
+    let mut generation = accepted.generation().copied();
+    if matches!(accepted.execution_mode(), QueryExecutionMode::Queued) {
+        let write_id = accepted
+            .write_id()
+            .ok_or("Queued write is missing its ID.")?
+            .to_owned();
+        println!("Write ID {write_id}");
+
+        let deadline = Instant::now() + Duration::from_secs(60);
+        let mut wait = Duration::from_millis(500);
+        loop {
+            let status = client
+                .get_write(
+                    GetWriteInput::builder()
+                        .organization_id(organization_id.clone())
+                        .graph_id(graph_id.clone())
+                        .write_id(write_id.clone())
+                        .build()?,
+                )
+                .await?;
+            let write = status.write();
+            if matches!(write.status(), WriteStatus::Rejected) {
+                return Err(format!("Write rejected: {:?}", write.rejection_reason()).into());
+            }
+            if matches!(write.status(), WriteStatus::Succeeded) {
+                if let Some(committed) = write.generation() {
+                    generation = Some(*committed);
+                    break;
+                }
+            }
+            if Instant::now() >= deadline {
+                return Err(
+                    format!("Write still unresolved. Check GetWrite for {write_id}.").into(),
+                );
+            }
+            tokio::time::sleep(wait).await;
+            wait = (wait * 2).min(Duration::from_secs(4));
+        }
+    }
+
+    let generation = generation.ok_or("The write did not return a generation.")?;
+
+    let result = client
+        .execute_query(
+            ExecuteQueryInput::builder()
+                .organization_id(organization_id)
+                .graph_id(graph_id)
+                .query("MATCH (a:Person {key: $key})-[:FOLLOWS]->(b:Person) RETURN a.key AS source, b.key AS target LIMIT 5")
+                .parameters(BTreeMap::from([(
+                    "key".to_owned(),
+                    Some(ResultValue::String("ada".to_owned())),
+                )]))
+                .read_view(GraphReadView::AtLeastGeneration(generation))
+                .build()?,
+        )
+        .await?;
+    println!("{:?} {:?}", result.columns(), result.rows());
+    Ok(())
+}
+```
+
+</Tab>
+</Tabs>
+
+Expect columns `source` and `target` and one row with `ada` and `grace`. The generation bound makes the read include the completed write.
 
 When finished, delete the disposable graph in the console or use [DeleteGraph](/docs/api/delete-graph/). Revoke the tutorial key if you no longer need it.

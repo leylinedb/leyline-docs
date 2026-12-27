@@ -3,6 +3,7 @@ import type { Metadata } from 'next';
 import { Fragment } from 'react';
 import type { TableOfContents } from 'fumadocs-core/toc';
 import { DocsBody, DocsDescription, DocsPage, DocsTitle } from 'fumadocs-ui/layouts/docs/page';
+import { Tab, Tabs } from 'fumadocs-ui/components/tabs';
 import { createRelativeLink } from 'fumadocs-ui/mdx';
 import defaultMdxComponents from 'fumadocs-ui/mdx';
 import { source } from '@/lib/source';
@@ -167,6 +168,8 @@ export default async function Page(props: { params: Promise<{ slug?: string[] }>
           <MDX
             components={{
               ...defaultMdxComponents,
+              Tab,
+              Tabs,
               // Lets a page link to a sibling by file path rather than URL.
               a: createRelativeLink(source, page),
             }}
