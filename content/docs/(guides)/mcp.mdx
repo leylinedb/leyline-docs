@@ -1,6 +1,6 @@
 ---
 title: MCP server
-description: Connect Claude, Cursor, and other MCP clients to your graphs with OAuth and a scoped service account.
+description: Connect Claude, Codex, Cursor, Gemini CLI, Google Antigravity, OpenCode, Grok, and other MCP clients to your graphs with OAuth and a scoped service account.
 ---
 
 Leyline hosts a [Model Context Protocol](https://modelcontextprotocol.io) (MCP) server that lets an AI app list your graphs, inspect their indexes, and run Cypher. The endpoint is:
@@ -61,6 +61,17 @@ Both use the connectors in your Claude account, so you add the server once.
 
 On Team and Enterprise plans, an owner first adds the connector under **Organization settings > Connectors**. Each member then connects it and approves access separately. See [Claude's connector guide](https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp) for the current steps.
 
+### Codex
+
+Add the server, then sign in:
+
+```sh
+codex mcp add leyline --url https://mcp.leylinedb.com/mcp
+codex mcp login leyline
+```
+
+`codex mcp add` writes `[mcp_servers.leyline]` to `~/.codex/config.toml` with `url = "https://mcp.leylinedb.com/mcp"`. `codex mcp login leyline` opens your browser to approve access in the Leyline console; pass `--no-browser` to print the authorization URL instead in headless environments.
+
 ### Cursor
 
 1. Add the server to `~/.cursor/mcp.json` to use it in every project, or to `.cursor/mcp.json` in one project:
@@ -79,6 +90,73 @@ On Team and Enterprise plans, an owner first adds the connector under **Organiza
 3. Approve access in the Leyline console. Your browser then returns you to Cursor.
 
 See [Cursor's MCP guide](https://cursor.com/docs/mcp) for its other options.
+
+### Gemini CLI
+
+Add the server:
+
+```sh
+gemini mcp add --transport http leyline https://mcp.leylinedb.com/mcp
+```
+
+Add `--scope user` to use it in all your projects. Start `gemini` and run `/mcp auth leyline` to sign in and approve access in the Leyline console. You do not need a client ID or secret.
+
+### Google Antigravity
+
+Add the server with the CLI:
+
+```sh
+agy mcp add --type http leyline https://mcp.leylinedb.com/mcp
+```
+
+Then open Antigravity CLI, run `/mcp`, select `leyline`, and choose **Authenticate** to approve access in the Leyline console.
+
+In the Antigravity app, open **Plugins > Installed > MCP Servers**, click **Add MCP Server (+)**, click **+ Custom**, enter `https://mcp.leylinedb.com/mcp`, leave **OAuth client** set to **Automatic**, click **Add**, then click **Authenticate**.
+
+Alternatively, configure `~/.gemini/config/mcp_config.json` (global) or `.agents/mcp_config.json` (workspace):
+
+```json
+{
+  "mcpServers": {
+    "leyline": {
+      "serverUrl": "https://mcp.leylinedb.com/mcp"
+    }
+  }
+}
+```
+
+### OpenCode
+
+Add the server, then sign in:
+
+```sh
+opencode mcp add leyline --url https://mcp.leylinedb.com/mcp
+opencode mcp auth leyline
+```
+
+Add `--global` to use it in all your projects. You can also authenticate interactively with `/mcps`.
+
+Alternatively, add the server to `opencode.jsonc`:
+
+```jsonc
+{
+  "$schema": "https://opencode.ai/config.json",
+  "mcp": {
+    "servers": {
+      "leyline": {
+        "type": "remote",
+        "url": "https://mcp.leylinedb.com/mcp"
+      }
+    }
+  }
+}
+```
+
+### Grok
+
+1. Open [Connectors](https://grok.com/connectors) in Grok and add a custom MCP server.
+2. Enter `https://mcp.leylinedb.com/mcp` as the server URL and choose OAuth. You do not need a client ID or secret.
+3. Connect and approve access in the Leyline console.
 
 ### VS Code and ChatGPT
 
@@ -106,10 +184,10 @@ A request without a valid token gets a `401` response. Its `WWW-Authenticate` he
 
 A client identifies itself in one of two ways:
 
-- **Client ID Metadata Document:** accepted from `claude.ai`, `chatgpt.com`, `vscode.dev`, and `cursor.com`.
+- **Client ID Metadata Document:** accepted from `claude.ai`, `chatgpt.com`, `vscode.dev`, `cursor.com`, `opencode.ai`, `grok.com`, and `antigravity.google`.
 - **Dynamic Client Registration:** open to any client. A registration lasts 90 days, and access approved through it ends no later than the registration does.
 
-Browser requests to the endpoint are accepted only from the same four sites.
+Browser requests to the endpoint are accepted only from the same seven sites.
 
 If a client lists `grant_types`, the list must include `authorization_code`. Add `refresh_token` to receive refresh tokens. A client that omits `refresh_token`, or the whole list, receives only an access token, so you must approve access again when it expires. Other grant types in the list are ignored.
 
